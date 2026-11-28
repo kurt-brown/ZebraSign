@@ -181,6 +181,15 @@ const ok = (m) => console.log('  ok  ' + m);
   await settled();
   await page.screenshot({ path: shots + '/verify-dark.png', fullPage: true });
 
+  // Further reading page: loads on its own, linked from the other pages.
+  await page.goto('file://' + path.join(__dirname, '..', 'docs', 'reading.html'));
+  const n = await page.locator('.sources li').count();
+  n === 10 ? ok('reading page lists ' + n + ' sources') : fail('reading page entries: ' + n);
+  await page.click('.themetoggle');
+  (await page.getAttribute('html', 'data-theme')) === 'light' ? ok('theme toggle works on the reading page') : fail('theme toggle');
+  await page.click('text=Verify');
+  (await page.title()).includes('Verify') ? ok('navigation from the reading page') : fail('nav');
+
   const real = problems.filter((p) => !/net::ERR_FAILED|Failed to load resource/.test(p));
   real.length ? fail('console: ' + real.join(' | ')) : ok('no console errors or CSP violations');
   await browser.close();

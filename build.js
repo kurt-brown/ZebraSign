@@ -1,5 +1,5 @@
-// Builds docs/sign.html and docs/verify.html, each fully self-contained,
-// plus docs/index.html (a copy of the sign page) for GitHub Pages.
+// Builds docs/sign.html, docs/verify.html and docs/reading.html, each fully
+// self-contained, plus docs/index.html (a copy of the sign page) for GitHub Pages.
 // Usage: node build.js
 const fs = require('fs');
 const path = require('path');
@@ -24,4 +24,13 @@ for (const page of ['sign', 'verify']) {
   fs.writeFileSync(path.join(__dirname, 'docs', page + '.html'), html);
   if (page === 'sign') fs.writeFileSync(path.join(__dirname, 'docs', 'index.html'), html);
   console.log(`docs/${page}.html  ${(html.length / 1024).toFixed(1)} KB`);
+}
+{
+  const html = rd('pages', 'reading.html')
+    .replace('/*__CSS__*/', () => css)
+    .replace('__FAVICON_PNG__', () => dataUri('favicon.png'))
+    .replace('/*__COMMON__*/', () => common);
+  if (/\/\*__|__[A-Z_]+_PNG__/.test(html)) throw new Error('unfilled placeholder in reading');
+  fs.writeFileSync(path.join(__dirname, 'docs', 'reading.html'), html);
+  console.log(`docs/reading.html  ${(html.length / 1024).toFixed(1)} KB`);
 }
