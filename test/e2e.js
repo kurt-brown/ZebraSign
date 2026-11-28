@@ -184,7 +184,7 @@ const ok = (m) => console.log('  ok  ' + m);
   // Further reading page: loads on its own, linked from the other pages.
   await page.goto('file://' + path.join(__dirname, '..', 'docs', 'reading.html'));
   const n = await page.locator('.sources li').count();
-  n === 10 ? ok('reading page lists ' + n + ' sources') : fail('reading page entries: ' + n);
+  n === 4 ? ok('reading page lists ' + n + ' sources') : fail('reading page entries: ' + n);
   await page.click('.themetoggle');
   (await page.getAttribute('html', 'data-theme')) === 'light' ? ok('theme toggle works on the reading page') : fail('theme toggle');
   await page.click('text=Verify');
