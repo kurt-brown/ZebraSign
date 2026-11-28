@@ -26,7 +26,7 @@ body{min-height:100vh}
 a{color:var(--accent)}
 
 .sitenav{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;padding:24px 0 18px;margin-bottom:8px;border-bottom:1px solid var(--line)}
-.sitenav .wm{font-size:20px;font-weight:600;letter-spacing:.01em;color:var(--ink);text-decoration:none}
+.sitenav .wm{font-size:22px;font-weight:600;letter-spacing:.01em;color:var(--ink);text-decoration:none}
 .sitenav .links{margin-left:auto;display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
 .sitenav a.lnk{font-size:15px;color:var(--dim);text-decoration:none}
 .sitenav a.lnk:hover{color:var(--ink)}
@@ -40,18 +40,17 @@ html[data-theme="dark"] .themetoggle .ic-moon{display:none}
 .wrap{position:relative;z-index:0}
 .hd{padding:30px 0 6px;position:relative}
 /* Faint zebra hide behind the title, in the text colour, fading left and down. */
-.hd::after{content:"";position:absolute;right:0;top:0;width:430px;height:215px;z-index:-1;pointer-events:none;
+.hd::after{content:"";position:absolute;right:0;top:0;height:100%;aspect-ratio:2/1;z-index:-1;pointer-events:none;
   --hide:url("__HIDE_PNG__");background:var(--ink);opacity:.13;
   -webkit-mask:var(--hide) 0 0/100% 100% no-repeat;mask:var(--hide) 0 0/100% 100% no-repeat}
-h1{font-weight:600;letter-spacing:-.01em;font-size:clamp(30px,6vw,48px);margin:0;color:var(--ink)}
-.stage{font-size:.34em;font-weight:700;color:var(--red);letter-spacing:0;line-height:1;vertical-align:baseline;position:relative;top:-1.5em;margin-left:.15em}
-/* The notice sits between two heavy rules, set apart from the numbered steps. */
-.notice{margin:26px 0 8px;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);padding:14px 0 16px;font-size:15px;line-height:1.6;color:var(--dim)}
+h1{font-weight:600;letter-spacing:-.01em;font-size:clamp(28px,5vw,38px);margin:0;color:var(--ink)}
+.stage{font-size:12px;font-weight:700;color:var(--red);letter-spacing:0;line-height:1;vertical-align:baseline;position:relative;top:-.8em;margin-left:3px}
+/* The alpha notice: an outlined box with a warning sign. */
+.notice{display:flex;gap:12px;align-items:flex-start;margin:26px 0 8px;border:1px solid var(--amber);border-radius:4px;padding:12px 16px;font-size:15px;line-height:1.6;color:var(--dim)}
+.notice .warnicon{flex:none;color:var(--amber);margin-top:2px}
 .notice p{margin:0 0 8px}
 .notice p:last-child{margin-bottom:0}
 .notice b{color:var(--ink);font-weight:600}
-.notice ol{margin:0 0 8px;padding-left:22px}
-.notice li{margin:0 0 4px}
 code{font-family:var(--mono);font-size:12.5px;color:var(--ink);background:var(--panel2);border-radius:3px;padding:1px 5px;word-break:break-word}
 .howto{font-size:14px;color:var(--dim);margin:0 0 8px}
 .howto:empty{display:none}
@@ -65,7 +64,6 @@ code{font-family:var(--mono);font-size:12.5px;color:var(--ink);background:var(--
 
 .panel{margin-top:44px}
 .phead{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;padding:0 0 10px;margin-bottom:14px;border-bottom:1px solid var(--line)}
-.pnum{font-size:22px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
 .ptitle{font-size:22px;font-weight:600;color:var(--ink)}
 .phint{flex-basis:100%;width:100%;margin:2px 0 0;color:var(--dim);font-size:13.5px;line-height:1.55}
 .pbody{padding:0}
@@ -123,16 +121,27 @@ button:disabled:hover{color:var(--ink);background:transparent}
 .sigtext{font-family:var(--mono);font-size:11.5px;color:var(--green);line-height:1.55;white-space:pre;overflow-x:auto;margin:0;max-height:320px;overflow-y:auto}
 .outfoot{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;font-size:14px;color:var(--dim)}
 
-.verdict{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;margin-top:22px}
-.vbadge{font-weight:700;font-size:30px;letter-spacing:-.01em;line-height:1.2}
-.v-valid .vbadge{color:var(--green)}
-.v-invalid .vbadge{color:var(--red)}
-.v-pending .vbadge{color:var(--dimmer)}
-.v-warn .vbadge{color:var(--amber)}
-.vtext{font-size:15px;color:var(--dim);line-height:1.55}
-.vtext b{color:var(--ink)}
-.msgbox{margin-top:16px;border-left:2px solid var(--accent-line);padding:4px 0 4px 16px;font-size:16px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word}
-.meta{font-size:13px;color:var(--dimmer);margin-top:10px}
+.res{margin-top:30px}
+.hdr{display:grid;grid-template-columns:auto 1fr;gap:12px 22px;margin:0;padding-bottom:20px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.5;align-items:baseline}
+.hdr dt{color:var(--dimmer);white-space:nowrap}
+.hdr dd{margin:0;color:var(--dim);min-width:0}
+.oneof{margin-right:10px}
+.who{display:inline-flex;align-items:center;gap:7px;margin:0 16px 6px 0;vertical-align:middle}
+.who .avatar{width:22px;height:22px}
+.who a{color:var(--ink);text-decoration:none;font-weight:600}
+.who a:hover{color:var(--accent)}
+.who .idnote{margin-left:0}
+.vword{font-weight:700;color:var(--ink);margin-right:2px}
+.v-valid .vword{color:var(--green)}
+.v-warn .vword{color:var(--amber)}
+.v-pending .vword{color:var(--dimmer)}
+.v-invalid .vword{color:var(--red)}
+#result > .verdict{margin:22px 0 0;font-size:16px;color:var(--dim)}
+.hdr .more{margin:6px 0 0}
+.msglabel{margin-top:20px;font-size:15px;color:var(--dimmer)}
+/* The message, set apart on an inset sheet. */
+.msgsheet{margin:10px 40px 0;padding:20px 26px;background:var(--panel2);border:1px solid var(--line);border-radius:3px;font-size:21px;line-height:1.45;color:var(--ink);white-space:pre-wrap;word-wrap:break-word}
+.mt2{margin-top:30px}
 .note{font-size:14px;color:var(--dim);margin-top:14px;line-height:1.55;max-width:64ch}
 
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:2px;font-size:14px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;z-index:50}
@@ -143,7 +152,7 @@ footer a{color:var(--accent);text-decoration:none}
 footer a:hover{text-decoration:underline}
 @media (prefers-reduced-motion:reduce){button,.toast{transition:none}}
 @media(max-width:560px){
-  .hd::after{width:260px;height:130px}
+  .msgsheet{margin:10px 0 0;padding:16px 18px;font-size:19px}
   .sitenav .links{margin-left:0;width:100%}
   .keys .kt{min-width:0}
 }

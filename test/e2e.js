@@ -104,25 +104,33 @@ const ok = (m) => console.log('  ok  ' + m);
   await page.waitForFunction(() => /^Ring/.test(document.getElementById('ringSummary').textContent));
   (await page.textContent('#ringSummary')).includes('With one user, the signature shows who signed it') ? ok('one-user ring warning') : fail('no one-user warning');
 
-  // Verify.
+  // Verify. The input hides after a signature checks out; "Check another signature" brings it back.
   await page.goto('file://' + path.join(__dirname, '..', 'docs', 'verify.html'));
-  await page.fill('#sig', 'From the group chat:\n\n' + sig + '\n');
-  await page.click('#verifyBtn');
-  await page.waitForFunction(() => /still listed on these/.test(document.getElementById('result').textContent));
+  const check = async (text) => {
+    if (await page.isHidden('#sigPanel')) await page.click('text=Check another signature');
+    await page.fill('#sig', text);
+    await page.click('#verifyBtn');
+  };
+  const settled = () => page.waitForFunction(() => { const v = document.querySelector('.verdict'); return v && !v.classList.contains('v-pending'); });
+  await check('From the group chat:\n\n' + sig + '\n');
+  await settled();
   const vt = await page.textContent('.verdict');
-  vt.includes('Valid') && vt.includes('One of these 3 GitHub users signed this') ? ok('verdict: ' + vt) : fail('verdict: ' + vt);
-  (await page.textContent('.msgbox')) === 'The meeting moved to Thursday.\nBring the draft.' ? ok('message shown exactly') : fail('message');
+  vt.includes('Valid.') && vt.includes('Exactly one of the above users is the true signer') ? ok('verdict: ' + vt) : fail('verdict: ' + vt);
+  (await page.textContent('.hdr')).includes('one of') ? ok('From row lists the ring') : fail('From row');
+  (await page.textContent('.msgsheet')) === 'The meeting moved to Thursday.\nBring the draft.' ? ok('message shown exactly') : fail('message');
+  (await page.isHidden('#sigPanel')) ? ok('input hidden after a valid result') : fail('input still shown');
+  (await page.textContent('#result')).includes('All 4 are still listed there') ? ok('keys line: all still listed') : fail('keys line');
   await page.screenshot({ path: shots + '/verify.png', fullPage: true });
 
   // Bob rotates his key; carol renames.
   const bobOld = USERS.bob.auth; USERS.bob.auth = [makeKey('p256').pub];
   USERS.caroline = USERS.carol; delete USERS.carol;
-  await page.click('#verifyBtn');
-  await page.waitForFunction(() => /no longer listed on GitHub/.test(document.getElementById('result').textContent));
+  await check(sig);
+  await settled();
   const rt = await page.textContent('#result');
-  rt.includes('1 key of 4 is no longer listed') && rt.includes('now caroline') ? ok('rotated key and rename shown') : fail('rotation: ' + rt);
+  rt.includes('1 of 4 is no longer listed there') && rt.includes('now caroline') ? ok('rotated key and rename shown') : fail('rotation: ' + rt);
   const rv = await page.textContent('.verdict');
-  rv.includes('Not confirmed') && !rv.includes('One of these') ? ok('missing key: headline says not confirmed') : fail('rotation verdict: ' + rv);
+  rv.includes('Not confirmed') && !rv.includes('Exactly one') ? ok('missing key: proof says not confirmed') : fail('rotation verdict: ' + rv);
   await page.screenshot({ path: shots + '/verify-rotated.png', fullPage: true });
   USERS.bob.auth = bobOld; USERS.carol = USERS.caroline; delete USERS.caroline;
 
@@ -130,11 +138,10 @@ const ok = (m) => console.log('  ok  ' + m);
   {
     const ak = (await Z.prepareKey(alice.pub)).key;
     const sb = await Z.signRing('Just me.', '2026-11-27', [{ login: 'alice', userId: 583231, key: ak }], await Z.parsePrivateKey(alice.priv, 'zebra crossing'));
-    await page.fill('#sig', Z.armor(sb));
-    await page.click('#verifyBtn');
-    await page.waitForFunction(() => /still listed on this/.test(document.getElementById('result').textContent));
+    await check(Z.armor(sb));
+    await settled();
     const sv = await page.textContent('.verdict');
-    sv.includes('alice signed this.') && sv.includes("isn't hidden") ? ok('one-user verdict names the signer') : fail('one-user verdict: ' + sv);
+    sv.includes('alice signed the message.') && sv.includes("isn't hidden") ? ok('one-user verdict names the signer') : fail('one-user verdict: ' + sv);
   }
 
   // Forged ring: valid proof over keys that aren't on these accounts.
@@ -142,42 +149,37 @@ const ok = (m) => console.log('  ok  ' + m);
     const fk1 = makeKey('ed25519'), fk2 = makeKey('ed25519');
     const e1 = (await Z.prepareKey(fk1.pub)).key, e2 = (await Z.prepareKey(fk2.pub)).key;
     const fb = await Z.signRing('I am alice.', '2026-11-27', [{ login: 'alice', userId: 583231, key: e1 }, { login: 'bob', userId: 1024025, key: e2 }], await Z.parsePrivateKey(fk1.priv));
-    await page.fill('#sig', Z.armor(fb));
-    await page.click('#verifyBtn');
-    await page.waitForFunction(() => /no longer listed on GitHub/.test(document.getElementById('result').textContent));
+    await check(Z.armor(fb));
+    await settled();
     const fv = await page.textContent('.verdict');
-    fv.includes('Not confirmed') && !fv.includes('One of these') ? ok('forged ring with outside keys: not confirmed') : fail('forged ring verdict: ' + fv);
+    fv.includes('Not confirmed') && !fv.includes('Exactly one') ? ok('forged ring with outside keys: not confirmed') : fail('forged ring verdict: ' + fv);
   }
 
-  // Tampered.
+  // Tampered: input stays visible so the paste can be fixed.
   const body = Z.dearmor(sig);
   body.msg = 'The meeting moved to Friday.\nBring the draft.';
-  const forged = Z.armor(body);
-  await page.fill('#sig', forged);
-  await page.click('#verifyBtn');
+  await check(Z.armor(body));
   await page.waitForSelector('.v-invalid');
   ok('changed message: ' + await page.textContent('.verdict'));
-  await page.fill('#sig', sig.slice(0, 200));
-  await page.click('#verifyBtn');
+  (await page.isVisible('#sigPanel')) ? ok('input stays visible after an invalid result') : fail('input hidden on invalid');
+  await check(sig.slice(0, 200));
   await page.waitForSelector('.v-invalid');
   (await page.textContent('.verdict')).includes('cut off') ? ok('truncated: cut-off message') : fail('truncated message');
 
   // GitHub down during the key check.
   await ctx.unroute('https://api.github.com/**');
   await ctx.route('https://api.github.com/**', (r) => r.abort());
-  await page.fill('#sig', sig);
-  await page.click('#verifyBtn');
-  await page.waitForFunction(() => /Couldn't check/.test(document.getElementById('result').textContent));
+  await check(sig);
+  await settled();
   const off = await page.textContent('.verdict');
-  off.includes('Not confirmed') && off.includes("couldn't reach GitHub") ? ok('offline: proof checks out, headline says not confirmed') : fail('offline: ' + off);
+  off.includes('Not confirmed') && off.includes("GitHub couldn't be reached") ? ok('offline: proof checks out, says not confirmed') : fail('offline: ' + off);
 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('file://' + path.join(__dirname, '..', 'docs', 'verify.html'));
   await ctx.unroute('https://api.github.com/**');
   await ctx.route('https://api.github.com/**', route);
-  await page.fill('#sig', sig);
-  await page.click('#verifyBtn');
-  await page.waitForFunction(() => /still listed on these/.test(document.getElementById('result').textContent));
+  await check(sig);
+  await settled();
   await page.screenshot({ path: shots + '/verify-dark.png', fullPage: true });
 
   const real = problems.filter((p) => !/net::ERR_FAILED|Failed to load resource/.test(p));

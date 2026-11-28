@@ -14,7 +14,7 @@
 <body>
 <div class="wrap">
   <nav class="sitenav">
-    <a class="wm" href="sign.html">ZebraSign</a>
+    <a class="wm" href="sign.html">ZebraSign<sup class="stage">alpha</sup></a>
     <div class="links">
       <a class="lnk on" href="sign.html">Sign</a>
       <a class="lnk" href="verify.html">Verify</a>
@@ -26,16 +26,16 @@
   </nav>
 
   <header class="hd">
-    <h1>ZebraSign<sup class="stage">alpha</sup></h1>
-    <p class="sub">Sign a message as one of a group of GitHub users, using the SSH keys they already publish on GitHub. Anyone can check that one of them signed it, but not which one.</p>
+    <h1>Sign a message</h1>
+    <p class="sub">Sign as one of a group of GitHub users, using the SSH keys they already publish on GitHub. Anyone can check that one of them signed it, but not which one.</p>
   </header>
 
-  <section class="notice">
+  <section class="notice"><svg class="warnicon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 22.5 20.5h-21Z"/><path d="M12 9.5v5.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1" fill="currentColor" stroke="none"/></svg>
     <p><b>This is an alpha version, for testing with friends.</b> The cryptography hasn't been reviewed yet and the signature format may change, so don't use it for anything that matters. Report problems on <a href="https://github.com/kurt-brown/ZebraSign/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
   </section>
 
   <section class="panel">
-    <div class="phead"><span class="pnum">1</span><span class="ptitle">Ring</span>
+    <div class="phead"><span class="ptitle">Ring</span>
       <p class="phint">GitHub usernames, one per line. Include your own. This page asks GitHub for each user's keys, so GitHub can see who you looked up. To hide that, open this page in Tor Browser or use a VPN. Each user uses 3 of the 60 requests GitHub allows per hour.</p>
     </div>
     <div class="pbody">
@@ -48,14 +48,14 @@
   </section>
 
   <section class="panel">
-    <div class="phead"><span class="pnum">2</span><span class="ptitle">Message</span></div>
+    <div class="phead"><span class="ptitle">Message</span></div>
     <div class="pbody">
       <textarea id="msg" class="msg" rows="4"></textarea>
     </div>
   </section>
 
   <section class="panel">
-    <div class="phead"><span class="pnum">3</span><span class="ptitle">Private key</span>
+    <div class="phead"><span class="ptitle">Private key</span>
       <p class="phint">The private key for one of your keys in the ring, such as the contents of ~/.ssh/zebrasign_test. It will stay in this page. A key you added to GitHub as a signing key is the better choice, since it can't push code.</p>
     </div>
     <div class="pbody">
@@ -80,7 +80,7 @@
   </section>
 
   <section class="panel">
-    <div class="phead"><span class="pnum">4</span><span class="ptitle">Signature</span></div>
+    <div class="phead"><span class="ptitle">Signature</span></div>
     <div class="pbody">
       <div class="row end"><button class="primary" id="signBtn" disabled>Sign</button></div>
       <div class="status" id="signStatus"></div>
