@@ -9,7 +9,7 @@ const srcDir = path.join(__dirname, 'src');
 const core = fs.readdirSync(srcDir).filter((f) => f.endsWith('.js')).sort().map((f) => rd('src', f)).join('\n');
 // Stripe images (made by tools/stripes.py) are embedded as data URIs.
 const dataUri = (f) => 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'pages', f)).toString('base64');
-const css = rd('pages', 'style.css').split('__HIDE_PNG__').join(dataUri('hide.png'));
+const css = rd('pages', 'style.css').split('__BAND_PNG__').join(dataUri('band.png'));
 const common = rd('pages', 'common.js');
 
 fs.mkdirSync(path.join(__dirname, 'docs'), { recursive: true });

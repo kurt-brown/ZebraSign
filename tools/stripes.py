@@ -1,6 +1,5 @@
 # Generates the zebra-stripe images used by the pages:
-#   pages/hide.png     faint hide pattern behind the header (white on transparent,
-#                      used as a CSS mask so it takes the page's text colour)
+#   pages/band.png     strip in the navigation bar, between the name and the links
 #   pages/favicon.png  browser-tab icon (black stripes on a white rounded square)
 # Stripes come from a warped stripe field: stripe where sin(2*pi*phase) > t(x,y).
 # The warp keeps stripes roughly parallel, phase noise makes them fork, and a
@@ -35,16 +34,16 @@ def save(rgba, name):
     open(os.path.join(PAGES, name), 'wb').write(buf.getvalue())
     print(name, len(buf.getvalue()), 'bytes')
 
-def hide(w=640, h=320, levels=12):
-    a = field(w, h, period=21, seed=9, warp_amp=41, warp_scale=71, slant=0.3, t_amp=0.75, t_bias=0.05, fork=0.45)
+def band(w=1000, h=72, levels=12):
+    # A strip for the navigation bar, between the name and the links. Fades out
+    # at both ends and slightly at the top and bottom.
+    a = field(w, h, period=15, seed=9, warp_amp=22, warp_scale=48, slant=0.25, t_amp=0.7, t_bias=0.05, fork=0.4)
     yy, xx = np.mgrid[0:h, 0:w].astype(float)
-    fade = (np.clip((xx / w - 0.05) / 0.6, 0, 1) ** 1.4      # in from the left
-            * np.clip((1 - yy / h) / 0.5, 0, 1)                # out toward the bottom
-            * np.clip((1 - xx / w) / 0.12, 0, 1)               # soft right edge
-            * np.clip(yy / h / 0.08, 0, 1))                    # soft top edge
-    alpha = np.round(a * fade * (levels - 1)) / (levels - 1)  # few levels: compresses well, invisible at low opacity
+    x, y = xx / w, yy / h
+    fade = (np.clip(x / 0.22, 0, 1) * np.clip((1 - x) / 0.22, 0, 1)) ** 1.3 * np.clip(np.minimum(y, 1 - y) / 0.18, 0, 1)
+    alpha = np.round(a * fade * (levels - 1)) / (levels - 1)
     rgba = np.zeros((h, w, 4), np.uint8); rgba[..., :3] = 255; rgba[..., 3] = (alpha * 255).astype(np.uint8)
-    save(rgba, 'hide.png')
+    save(rgba, 'band.png')
 
 def favicon(n=64):
     a = field(n, n, period=12, seed=21, warp_amp=12, warp_scale=24, slant=0.3, t_amp=0.5, t_bias=0.0, fork=0.35, ss=4)
@@ -57,4 +56,4 @@ def favicon(n=64):
     save(rgba, 'favicon.png')
 
 if __name__ == '__main__':
-    hide(); favicon()
+    band(); favicon()
