@@ -181,12 +181,12 @@ const ok = (m) => console.log('  ok  ' + m);
   await settled();
   await page.screenshot({ path: shots + '/verify-dark.png', fullPage: true });
 
-  // Further reading page: loads on its own, linked from the other pages.
-  await page.goto('file://' + path.join(__dirname, '..', 'docs', 'reading.html'));
-  const n = await page.locator('.sources li').count();
-  n === 4 ? ok('reading page lists ' + n + ' sources') : fail('reading page entries: ' + n);
+  // FAQ page: loads on its own, linked from the other pages.
+  await page.goto('file://' + path.join(__dirname, '..', 'docs', 'faq.html'));
+  const n = await page.locator('.faq h2').count();
+  n === 6 ? ok('FAQ lists ' + n + ' questions') : fail('FAQ questions: ' + n);
   await page.click('.themetoggle');
-  (await page.getAttribute('html', 'data-theme')) === 'light' ? ok('theme toggle works on the reading page') : fail('theme toggle');
+  (await page.getAttribute('html', 'data-theme')) === 'light' ? ok('theme toggle works on the FAQ page') : fail('theme toggle');
   await page.click('text=About');
   (await page.locator('.prose p').count()) === 3 ? ok('about page: three paragraphs') : fail('about page');
   await page.click('text=Verify');

@@ -1,4 +1,4 @@
-// Builds docs/sign.html, docs/verify.html, docs/about.html and docs/reading.html,
+// Builds docs/sign.html, docs/verify.html, docs/about.html and docs/faq.html,
 // each fully self-contained, plus docs/index.html (a copy of the sign page) for GitHub Pages.
 // Usage: node build.js
 const fs = require('fs');
@@ -25,7 +25,7 @@ for (const page of ['sign', 'verify']) {
   if (page === 'sign') fs.writeFileSync(path.join(__dirname, 'docs', 'index.html'), html);
   console.log(`docs/${page}.html  ${(html.length / 1024).toFixed(1)} KB`);
 }
-for (const page of ['reading', 'about']) {
+for (const page of ['about', 'faq']) {
   const html = rd('pages', page + '.html')
     .replace('/*__CSS__*/', () => css)
     .replace('__FAVICON_PNG__', () => dataUri('favicon.png'))
