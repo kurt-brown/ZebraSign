@@ -3,14 +3,6 @@
 let verifySeq = 0;
 const fmtDate = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
-function checkAnother() {
-  verifySeq++;
-  $('sigPanel').hidden = false;
-  $('result').replaceChildren();
-  $('sig').value = '';
-  $('sig').focus();
-}
-
 async function verify() {
   const seq = ++verifySeq;
   const out = $('result');
@@ -58,9 +50,7 @@ async function verify() {
                 el('span', { class: 'kt' }, keyLabel(k.key)), el('span', { class: 'fp' }, k.key.fp), k.st)))))))))),
     el('div', { class: 'msglabel' }, 'Message'),
     el('div', { class: 'msgsheet' }, body.msg),
-    notes,
-    el('div', { class: 'row mt2' }, el('button', { onclick: checkAnother }, 'Check another signature'))));
-  $('sigPanel').hidden = true;
+    notes));
 
   // Compare with what GitHub lists now. Accounts are looked up by ID, since logins can change.
   let missing = 0, renamed = 0;

@@ -141,7 +141,6 @@ button:disabled:hover{color:var(--ink);background:transparent}
 .msglabel{margin-top:20px;font-size:15px;color:var(--dimmer)}
 /* The message, set apart on an inset sheet. */
 .msgsheet{margin:10px 40px 0;padding:20px 26px;background:var(--panel2);border:1px solid var(--line);border-radius:3px;font-size:21px;line-height:1.45;color:var(--ink);white-space:pre-wrap;word-wrap:break-word}
-.mt2{margin-top:30px}
 .note{font-size:14px;color:var(--dim);margin-top:14px;line-height:1.55;max-width:64ch}
 
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:2px;font-size:14px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;z-index:50}
