@@ -145,6 +145,8 @@ button:disabled:hover{color:var(--ink);background:transparent}
 
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:2px;font-size:14px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;z-index:50}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.prose{margin-top:24px;max-width:40em}
+.prose p{font-size:17px;line-height:1.7;margin:0 0 18px;color:var(--ink)}
 .reading{margin-top:30px}
 .reading h2{font-size:22px;font-weight:600;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .sources{list-style:none;margin:0;padding:0}

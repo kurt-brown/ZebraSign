@@ -187,8 +187,10 @@ const ok = (m) => console.log('  ok  ' + m);
   n === 4 ? ok('reading page lists ' + n + ' sources') : fail('reading page entries: ' + n);
   await page.click('.themetoggle');
   (await page.getAttribute('html', 'data-theme')) === 'light' ? ok('theme toggle works on the reading page') : fail('theme toggle');
+  await page.click('text=About');
+  (await page.locator('.prose p').count()) === 3 ? ok('about page: three paragraphs') : fail('about page');
   await page.click('text=Verify');
-  (await page.title()).includes('Verify') ? ok('navigation from the reading page') : fail('nav');
+  (await page.title()).includes('Verify') ? ok('navigation from the about page') : fail('nav');
 
   const real = problems.filter((p) => !/net::ERR_FAILED|Failed to load resource/.test(p));
   real.length ? fail('console: ' + real.join(' | ')) : ok('no console errors or CSP violations');
