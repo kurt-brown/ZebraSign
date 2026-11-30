@@ -8,8 +8,9 @@ This is a test version. It replaces the original ZebraSign desktop app
 own keys and is no longer maintained. The two formats aren't compatible.
 
 - `src/` is the shared core and `pages/` the page templates and copy. Edit
-  those. On every push to main, a GitHub Actions workflow
-  (`.github/workflows/pages.yml`) runs the tests, builds the pages and
+  those. Changes reach main through pull requests. `.github/workflows/check.yml`
+  runs the tests on each pull request; once it's merged,
+  `.github/workflows/pages.yml` runs them again, builds the pages and
   publishes them. Each built page is one self-contained HTML file.
 - `node build.js` builds them locally into `docs/` (not committed).
 - `tools/stripes.py` generates the zebra-stripe images in `pages/` (needs numpy
