@@ -60,6 +60,7 @@ function inspectPrivateKey(text) {
   const t = text.trim();
   if (!t) return { empty: true };
   if (/^(ssh-|ecdsa-|sk-)\S+\s+AAAA/.test(t)) fail('That\'s a public key. Paste the private key: the file without .pub at the end.');
+  if (/^PuTTY-User-Key-File-/.test(t)) fail('That\'s a PuTTY key. Open it in PuTTYgen, choose Conversions, then Export OpenSSH key, and paste the file that saves.');
   const pem = parsePemBlock(t);
   if (!pem) fail('Not a private key. It should start with -----BEGIN.');
   if (pem.label === 'OPENSSH PRIVATE KEY') {
@@ -69,7 +70,7 @@ function inspectPrivateKey(text) {
   if (PEM_FORMATS[pem.label]) {
     return { format: 'pem', encrypted: pem.headers['Proc-Type'] === '4,ENCRYPTED', pem };
   }
-  if (pem.label === 'ENCRYPTED PRIVATE KEY') fail('Encrypted PKCS#8 keys aren\'t supported. Convert it with: ssh-keygen -p -f yourkey');
+  if (pem.label === 'ENCRYPTED PRIVATE KEY') fail('Encrypted PKCS#8 keys aren\'t supported. Convert it by running ssh-keygen -p -f on the key file, such as ssh-keygen -p -f ~/.ssh/id_rsa');
   fail('Unsupported key format (' + pem.label.toLowerCase() + ').');
 }
 

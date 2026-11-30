@@ -143,7 +143,7 @@ async function aesDecrypt(ci, keyBytes, iv, data) {
 
 async function opensshDecrypt(h, passphrase) {
   const ci = SSH_CIPHERS[h.cipher];
-  if (!ci) fail('This key uses the ' + h.cipher + ' cipher, which isn\'t supported. Re-encrypt it with: ssh-keygen -p -Z aes256-ctr -f yourkey');
+  if (!ci) fail('This key uses the ' + h.cipher + ' cipher, which isn\'t supported. Re-encrypt it by running ssh-keygen -p -Z aes256-ctr -f on the key file, such as ssh-keygen -p -Z aes256-ctr -f ~/.ssh/id_ed25519');
   if (h.kdf !== 'bcrypt') fail('Unsupported key derivation: ' + h.kdf + '.');
   const r = new SshReader(h.kdfopts);
   const salt = r.string(), rounds = r.u32();

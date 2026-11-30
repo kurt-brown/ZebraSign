@@ -77,7 +77,7 @@ async function parsePemPrivateKey(pem, passphrase) {
   if (pem.headers['Proc-Type'] === '4,ENCRYPTED') {
     const [name, ivHex] = (pem.headers['DEK-Info'] || '').split(',');
     const keyLen = LEGACY_CIPHERS[name];
-    if (!keyLen) fail('This key is encrypted with ' + (name || 'an unknown cipher') + ', which isn\'t supported. Convert it with: ssh-keygen -p -f yourkey');
+    if (!keyLen) fail('This key is encrypted with ' + (name || 'an unknown cipher') + ', which isn\'t supported. Convert it by running ssh-keygen -p -f on the key file, such as ssh-keygen -p -f ~/.ssh/id_rsa');
     const iv = fromHex(ivHex.trim());
     // EVP_BytesToKey with MD5, one iteration, salt = first 8 bytes of the IV.
     const pass = te.encode(passphrase);

@@ -162,3 +162,5 @@ footer a:hover{text-decoration:underline}
   .sitenav .links{margin-left:0;width:100%}
   .keys .kt{min-width:0}
 }
+
+.filehint{font-size:13px;color:var(--dimmer)}

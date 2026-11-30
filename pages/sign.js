@@ -1,5 +1,12 @@
 // Signer page.
 
+// Which system's commands to show: 'mac', 'win', 'linux', or null (phones, tablets, unknown).
+const OS = (() => {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|Android/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)) return null; // iPads report as Mac
+  return /Mac/.test(ua) ? 'mac' : /Win/.test(ua) ? 'win' : /Linux|X11/.test(ua) ? 'linux' : null;
+})();
+
 let ring = null;       // { entries, users, signedAt, loginsText }
 let fetching = false;
 
@@ -69,10 +76,13 @@ function userRow(u) {
     u.keys.map((k) => el('li', null, el('span', { class: 'kt' }, keyLabel(k)), el('span', { class: 'fp' }, k.fp))),
     u.skipped.map((s) => el('li', { class: 'dead' }, el('span', { class: 'kt' }, s.type), el('span', { class: 'fp' }, 'skipped: ' + s.reason))));
   if (!u.keys.length && !u.skipped.length) keys.append(el('li', { class: 'dead' }, 'No SSH keys on GitHub.'));
+  const make = OS === 'win'
+    ? ['mkdir -Force $env:USERPROFILE\\.ssh; ssh-keygen -t ed25519 -f $env:USERPROFILE\\.ssh\\zebrasign', 'PowerShell', 'Get-Content $env:USERPROFILE\\.ssh\\zebrasign.pub | Set-Clipboard']
+    : ['mkdir -p ~/.ssh && ssh-keygen -t ed25519 -f ~/.ssh/zebrasign', OS === 'mac' ? 'Terminal' : OS ? 'a terminal' : 'a terminal on your computer', OS === 'mac' ? 'pbcopy < ~/.ssh/zebrasign.pub' : 'cat ~/.ssh/zebrasign.pub'];
+  const copyPub = OS === 'mac' || OS === 'win' ? ['. Copy its public half with ', ', paste it at '] : ['. Print its public half with ', ', copy what it prints, paste it at '];
   const help = skipped ? el('div', { class: 'idhelp' }, 'If this is your account, make a key by running ',
-    el('code', null, 'ssh-keygen -t ed25519 -f ~/.ssh/zebrasign'), ' in a terminal. Then copy the contents of ',
-    el('code', null, '~/.ssh/zebrasign.pub'), ' into ',
-    el('a', { href: 'https://github.com/settings/ssh/new', target: '_blank', rel: 'noopener noreferrer' }, 'github.com/settings/ssh/new'),
+    el('code', null, make[0]), ' in ' + make[1] + copyPub[0], el('code', null, make[2]),
+    copyPub[1], el('a', { href: 'https://github.com/settings/ssh/new', target: '_blank', rel: 'noopener noreferrer' }, 'github.com/settings/ssh/new'),
     ', set Key type to Signing Key, and fetch the keys again. Below, use zebrasign in place of id_ed25519.') : null;
   return el('div', { class: 'idrow' + (skipped ? ' skip' : '') }, avatarImg(u.userId),
     el('div', { class: 'idmeta' },
@@ -149,15 +159,16 @@ async function sign() {
 
 // Show the copy command for this system; the others stay under "other systems".
 (function copyHelp() {
-  const ua = navigator.userAgent;
-  const touchMac = /Mac/.test(ua) && navigator.maxTouchPoints > 1; // iPads report as Mac
-  const cmd = /iPhone|iPad|Android/.test(ua) || touchMac ? null
-    : /Mac/.test(ua) ? ['To copy it on a Mac, run ', 'pbcopy < ~/.ssh/id_ed25519', ' in Terminal, then paste it here.']
-    : /Win/.test(ua) ? ['To copy it on Windows, run ', 'Get-Content $env:USERPROFILE\\.ssh\\id_ed25519 | Set-Clipboard', ' in PowerShell, then paste it here.']
-    : /Linux|X11/.test(ua) ? ['To see it on Linux, run ', 'cat ~/.ssh/id_ed25519', ', then copy everything it prints and paste it here.']
-    : null;
+  const cmd = {
+    mac: ['To copy it on a Mac, run ', 'pbcopy < ~/.ssh/id_ed25519', ' in Terminal, then paste it here.'],
+    win: ['To copy it on Windows, run ', 'Get-Content $env:USERPROFILE\\.ssh\\id_ed25519 | Set-Clipboard', ' in PowerShell, then paste it here.'],
+    linux: ['To see it on Linux, run ', 'cat ~/.ssh/id_ed25519', ', then copy everything it prints and paste it here.'],
+  }[OS];
   if (!cmd) { $('copyMore').open = true; return; }
   $('copyHow').append(cmd[0], el('code', null, cmd[1]), cmd[2], ' If your key file has another name, such as id_rsa, use that instead.');
+  // The .ssh folder is hidden in file pickers on Mac and Linux.
+  const hint = { mac: 'In the file window, press Cmd+Shift+. to show the hidden .ssh folder.', linux: 'In the file window, press Ctrl+H to show hidden folders like .ssh.' }[OS];
+  if (hint) $('fileHint').textContent = hint;
 })();
 
 $('fetchBtn').addEventListener('click', fetchRing);

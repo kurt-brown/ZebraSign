@@ -72,7 +72,7 @@
         <p>If your key file has another name, such as id_ecdsa or id_rsa, use that instead. It's the file without .pub at the end.</p>
       </details>
       <textarea id="key" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
-      <div class="row mt"><label class="filebtn"><input type="file" id="keyFile"><span>Open a key file</span></label></div>
+      <div class="row mt"><label class="filebtn"><input type="file" id="keyFile"><span>Open a key file</span></label><span class="filehint" id="fileHint"></span></div>
       <div id="passRow" hidden>
         <label class="fld mt" for="pass">Passphrase</label>
         <input type="password" id="pass" autocomplete="off">
