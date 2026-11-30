@@ -67,7 +67,7 @@ const ok = (m) => console.log('  ok  ' + m);
   (await page.textContent('.stage')) === 'alpha' ? ok('alpha label shown') : fail('no Alpha label');
   (await page.textContent('#ringList')).includes('settings/ssh/new') ? ok('add-a-key help on skipped user') : fail('no add-key help');
   const how = await page.textContent('#copyHow');
-  /cat ~\/.ssh\/zebrasign_test/.test(how) ? ok('copy command for this system: ' + how) : fail('copyHow: ' + how);
+  /cat ~\/.ssh\/id_ed25519/.test(how) ? ok('copy command for this system: ' + how) : fail('copyHow: ' + how);
   requests === 15 ? ok('15 API requests for 5 users') : fail('requests: ' + requests);
 
   await page.fill('#msg', 'The meeting moved to Thursday.\nBring the draft.');

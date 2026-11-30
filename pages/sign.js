@@ -69,11 +69,11 @@ function userRow(u) {
     u.keys.map((k) => el('li', null, el('span', { class: 'kt' }, keyLabel(k)), el('span', { class: 'fp' }, k.fp))),
     u.skipped.map((s) => el('li', { class: 'dead' }, el('span', { class: 'kt' }, s.type), el('span', { class: 'fp' }, 'skipped: ' + s.reason))));
   if (!u.keys.length && !u.skipped.length) keys.append(el('li', { class: 'dead' }, 'No SSH keys on GitHub.'));
-  const help = skipped ? el('div', { class: 'idhelp' }, 'If this is your account, make a key for testing by running ',
-    el('code', null, 'ssh-keygen -t ed25519 -f ~/.ssh/zebrasign_test'), ' in a terminal. Then copy the contents of ',
-    el('code', null, '~/.ssh/zebrasign_test.pub'), ' into ',
+  const help = skipped ? el('div', { class: 'idhelp' }, 'If this is your account, make a key by running ',
+    el('code', null, 'ssh-keygen -t ed25519 -f ~/.ssh/zebrasign'), ' in a terminal. Then copy the contents of ',
+    el('code', null, '~/.ssh/zebrasign.pub'), ' into ',
     el('a', { href: 'https://github.com/settings/ssh/new', target: '_blank', rel: 'noopener noreferrer' }, 'github.com/settings/ssh/new'),
-    ', set Key type to Signing Key, and fetch the keys again.') : null;
+    ', set Key type to Signing Key, and fetch the keys again. Below, use zebrasign in place of id_ed25519.') : null;
   return el('div', { class: 'idrow' + (skipped ? ' skip' : '') }, avatarImg(u.userId),
     el('div', { class: 'idmeta' },
       el('div', { class: 'idname' }, profileLink(u.login), skipped ? el('span', { class: 'idnote' }, 'skipped, no usable key') : null),
@@ -152,12 +152,12 @@ async function sign() {
   const ua = navigator.userAgent;
   const touchMac = /Mac/.test(ua) && navigator.maxTouchPoints > 1; // iPads report as Mac
   const cmd = /iPhone|iPad|Android/.test(ua) || touchMac ? null
-    : /Mac/.test(ua) ? ['To copy it on a Mac, run ', 'pbcopy < ~/.ssh/zebrasign_test', ' in Terminal, then paste it here.']
-    : /Win/.test(ua) ? ['To copy it on Windows, run ', 'Get-Content $env:USERPROFILE\\.ssh\\zebrasign_test | Set-Clipboard', ' in PowerShell, then paste it here.']
-    : /Linux|X11/.test(ua) ? ['To see it on Linux, run ', 'cat ~/.ssh/zebrasign_test', ', then copy everything it prints and paste it here.']
+    : /Mac/.test(ua) ? ['To copy it on a Mac, run ', 'pbcopy < ~/.ssh/id_ed25519', ' in Terminal, then paste it here.']
+    : /Win/.test(ua) ? ['To copy it on Windows, run ', 'Get-Content $env:USERPROFILE\\.ssh\\id_ed25519 | Set-Clipboard', ' in PowerShell, then paste it here.']
+    : /Linux|X11/.test(ua) ? ['To see it on Linux, run ', 'cat ~/.ssh/id_ed25519', ', then copy everything it prints and paste it here.']
     : null;
   if (!cmd) { $('copyMore').open = true; return; }
-  $('copyHow').append(cmd[0], el('code', null, cmd[1]), cmd[2]);
+  $('copyHow').append(cmd[0], el('code', null, cmd[1]), cmd[2], ' If your key file has another name, such as id_rsa, use that instead.');
 })();
 
 $('fetchBtn').addEventListener('click', fetchRing);

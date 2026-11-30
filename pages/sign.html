@@ -58,18 +58,18 @@
 
   <section class="panel">
     <div class="phead"><span class="ptitle">Private key</span>
-      <p class="phint">The private key for one of your keys in the ring, such as the contents of ~/.ssh/zebrasign_test. It will stay in this page. A key you added to GitHub as a signing key is the better choice, since it can't push code.</p>
+      <p class="phint">The private key for one of your keys in the ring, usually the contents of ~/.ssh/id_ed25519. It will stay in this page. A key you added to GitHub as a signing key is the better choice, since it can't push code.</p>
     </div>
     <div class="pbody">
       <p class="howto" id="copyHow"></p>
       <details class="more" id="copyMore">
         <summary>How to copy it on other systems</summary>
         <ul>
-          <li>Mac: in Terminal, run <code>pbcopy &lt; ~/.ssh/zebrasign_test</code></li>
-          <li>Windows: in PowerShell, run <code>Get-Content $env:USERPROFILE\.ssh\zebrasign_test | Set-Clipboard</code></li>
-          <li>Linux: run <code>cat ~/.ssh/zebrasign_test</code> and copy everything it prints</li>
+          <li>Mac: in Terminal, run <code>pbcopy &lt; ~/.ssh/id_ed25519</code></li>
+          <li>Windows: in PowerShell, run <code>Get-Content $env:USERPROFILE\.ssh\id_ed25519 | Set-Clipboard</code></li>
+          <li>Linux: run <code>cat ~/.ssh/id_ed25519</code> and copy everything it prints</li>
         </ul>
-        <p>For a key you already had, use its file name instead, such as id_ed25519 or id_rsa. It's the file without .pub at the end.</p>
+        <p>If your key file has another name, such as id_ecdsa or id_rsa, use that instead. It's the file without .pub at the end.</p>
       </details>
       <textarea id="key" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
       <div class="row mt"><label class="filebtn"><input type="file" id="keyFile"><span>Open a key file</span></label></div>
