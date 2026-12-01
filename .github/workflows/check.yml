@@ -19,7 +19,7 @@ jobs:
         run: |
           changed=$(git diff --name-only --diff-filter=ACMR "origin/$GITHUB_BASE_REF"...HEAD)
           echo "$changed"
-          bad=$(echo "$changed" | grep -vE '^(src/|pages/|test/|tools/|\.github/workflows/|build\.js$|package\.json$|README\.md$|PROTOCOL\.md$|THREAT_MODEL\.md$|LICENSE$|\.gitignore$)' || true)
+          bad=$(echo "$changed" | grep -vE '^(src/|pages/|test/|tools/|\.github/workflows/|build\.js$|package\.json$|README\.md$|PROTOCOL\.md$|LICENSE$|\.gitignore$)' || true)
           bin=$(git diff --numstat --diff-filter=ACMR "origin/$GITHUB_BASE_REF"...HEAD | awk '$1=="-" {print $3}' | grep -vE '^pages/(band|favicon)\.png$' || true)
           if [ -n "$bad$bin" ]; then echo "::error::Unexpected files: $bad $bin"; exit 1; fi
       - uses: actions/setup-node@v5
