@@ -15,7 +15,12 @@ own keys and is no longer maintained. The two formats aren't compatible.
 - `node build.js` builds them locally into `docs/` (not committed).
 - `tools/stripes.py` generates the zebra-stripe images in `pages/` (needs numpy
   and Pillow). The build embeds them in the pages.
-- `PROTOCOL.md` describes the construction.
+- `PROTOCOL.md` describes the construction, and `THREAT_MODEL.md` what it
+  protects against and what it doesn't.
+- Releases: run the Release workflow from the Actions tab with a version
+  number. It tests, builds, and publishes the pages with their SHA-256
+  hashes. Builds are reproducible: `node build.js` on the same commit gives
+  the same pages.
 
 ## Tests
 

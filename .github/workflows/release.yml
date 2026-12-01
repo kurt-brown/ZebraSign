@@ -1,0 +1,60 @@
+# Run by hand from the Actions tab: tests, builds and publishes a release with
+# the pages, a zip of them, and their SHA-256 hashes. The build is
+# reproducible, so anyone can check a release against the source.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, like 0.1.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check the version
+        run: echo "${{ inputs.version }}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Version must look like 0.1.0"; exit 1; }
+      - name: Install test-only modules
+        run: npm install --prefix "$RUNNER_TEMP/deps" sshpk@1 bcrypt-pbkdf@1
+      - name: Test
+        run: sh test/run-all.sh
+        env:
+          NODE_PATH: ${{ runner.temp }}/deps/node_modules
+      - name: Build
+        run: node build.js
+      - name: Package
+        run: |
+          v=${{ inputs.version }}
+          mkdir -p out "zebrasign-$v"
+          cp docs/sign.html docs/verify.html docs/about.html docs/faq.html "zebrasign-$v/"
+          cp docs/sign.html docs/verify.html out/
+          zip -qrX "out/zebrasign-$v.zip" "zebrasign-$v"
+          (cd "zebrasign-$v" && sha256sum *.html) > out/SHA256SUMS
+          (cd out && sha256sum "zebrasign-$v.zip") >> out/SHA256SUMS
+          cat out/SHA256SUMS
+          cat > notes.md <<NOTES
+          Alpha: for testing. The cryptography hasn't been independently reviewed yet.
+
+          Download \`zebrasign-$v.zip\`, unzip it, and open \`sign.html\` or \`verify.html\` in your browser. Or download just the page you need.
+
+          SHA-256:
+
+          \`\`\`
+          $(cat out/SHA256SUMS)
+          \`\`\`
+
+          To check a download, run \`shasum -a 256 <file>\` on a Mac, \`sha256sum <file>\` on Linux, or \`Get-FileHash <file>\` in PowerShell, and compare. To check this release against the source, check out \`v$v\`, run \`node build.js\`, and compare the hashes of the files in \`docs/\`. The zip's hash can differ between machines, but the pages' hashes shouldn't.
+          NOTES
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ inputs.version }}" out/* --target "$GITHUB_SHA" --title "ZebraSign ${{ inputs.version }}" --notes-file notes.md --prerelease
