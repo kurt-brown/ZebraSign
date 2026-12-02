@@ -28,3 +28,16 @@ npm run e2e         # browser via Playwright, with a fake GitHub API
 Test keys are made with Node's crypto and converted by `sshpk`; encrypted
 keys use the `bcrypt-pbkdf` npm module. These are test-only and not in the
 pages.
+
+## What the pages send
+
+Everything runs in the page. Nothing is saved, and the private key and the
+message are never sent anywhere.
+
+- The sign page asks GitHub's API for the public keys of the users in the
+  ring, and loads their avatars.
+- The verify page checks the proof against the public keys inside the
+  signature, which needs no network. It then asks GitHub's API whether each
+  key is still listed on its account, and loads avatars.
+
+The pages' Content-Security-Policy allows no other connections.
