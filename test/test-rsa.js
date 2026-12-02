@@ -135,5 +135,33 @@ async function roundTrip(privText, pubLine, pass) {
     assert(r.usable, 'real modulus rejected: ' + r.reason);
   });
 
+
+  // Deliberately weak keys, made by a script with primes chosen to be broken.
+  const WEAK = {
+    "fermat": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCIN06JC/1KARxzVcSpZYhdmpuOXKNCI6OaaAc1VUKmp6RRJ8BL3vdy/tltvywCvMLygBwnXygCGIhxPcc+yxWLfDld+h6pQV2+lgpD+JJeu1wLqUI6PF0Hz0i5SzsWSGILJYKPLqYQIY9V35jKBtaXXtQb07kAZ2jOCXnBa4yasoOGQnL/i3x6SFNc1xF/4FNxYdYWRaKXoGVzOaNwsFMn53Wfy5HOQVcYOf92lOs3XgPrRfjSL/Ocu8dY+CSS6+lR41IHgmBMkkXdwWr3w6i9zDNf53CrHwHTjsgSVPlj6SMtwnsKpeExQNFa+sRCZIaOp2erLVYnfWQJuYPYf3yr",
+    "roca": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAEOxzGxXXCd7F+1xTrnddPXdLWcOyUlt2lhYGACQg1g2Q92JQrQKmv0w0DeLAO7MvXkAiPiNx9Wh7enILA+5iQvDSyyOn9SkmTJ8P8eCPg0xijukdzoRLbKp5+vFN6s/JjmaGyEJm9tHZf/3T4LqCC+oPWWTU4Ea5NJ5myB1knyn5iFgUfibFzFE3vL8xgRRLUbfcwc+GLvShccJlg4NStrx8ge0ffPXr4SFB+RMAZZTrpkiYlpd59Lka/qwdGbY57BVIp9OaNRqaQ2CDMAh+LMNUePV0UE4TxFskU+nFj5/EXuCBpWPcLLex6TfWN40zpVuT+QCrzmLqBFub2atWMk="
+  };
+  const modulusOf = (line) => { const r = new Z.SshReader(Z.b64dec(line.split(' ')[1])); r.text(); r.mpint(); return r.mpint(); };
+  await test('ROCA-structured modulus is caught by the fingerprint test', async () => {
+    assert(Z.hasRocaFingerprint(modulusOf(WEAK.roca)), 'not detected');
+    assert(Z.modulusProblem(modulusOf(WEAK.roca)) === 'roca', 'wrong problem');
+  });
+  await test('normal moduli do not have the ROCA fingerprint', async () => {
+    for (let i = 0; i < 5; i++) assert(!Z.hasRocaFingerprint(modulusOf(makeKey('rsa').pub)), 'false positive');
+  });
+  await test('key with primes too close together is skipped, with the reason', async () => {
+    const r = await Z.prepareKey(WEAK.fermat);
+    assert(!r.usable && /too close together/.test(r.reason), r.reason);
+  });
+  await test('normal keys pass the weak-key checks quickly', async () => {
+    for (const bits of [2048, 4096]) {
+      const k = makeKey('rsa', { bits });
+      const t = Date.now();
+      const r = await Z.prepareKey(k.pub);
+      assert(r.usable, r.reason);
+      console.log('       ' + bits + '-bit key checked in ' + (Date.now() - t) + ' ms');
+    }
+  });
+
   summary();
 })();
