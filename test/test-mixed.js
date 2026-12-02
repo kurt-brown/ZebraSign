@@ -1,11 +1,15 @@
-// Round trips over rings that mix key types. Usage: node test-mixed.js ed25519 p256 [rsa]
+// Round trips over rings that mix key types.
+// Usage: node test-mixed.js [--format=3] ed25519 p256 [rsa]
 const { load, test, assert, rejects, summary } = require('./harness');
 const { makeKey } = require('./fixtures');
 const Z = load();
-const kinds = process.argv.slice(2);
+const fmtArg = process.argv.find((a) => a.startsWith('--format='));
+const FMT = fmtArg ? Number(fmtArg.split('=')[1]) : 2;
+const kinds = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const sign = (m, d, e, p) => Z.signRing(m, d, e, p, FMT);
 
 (async () => {
-  console.log('Mixed ring: ' + kinds.join(', '));
+  console.log('Mixed ring, format ' + FMT + ': ' + kinds.join(', '));
 
   await test('private keys match their public keys', async () => {
     for (const kind of kinds) {
@@ -30,7 +34,7 @@ const kinds = process.argv.slice(2);
   await test('sign with every member, verify', async () => {
     for (const k of keys) {
       const t0 = Date.now();
-      const body = await Z.signRing('mixed ring message', '2026-11-27', entries, await Z.parsePrivateKey(k.priv));
+      const body = await sign('mixed ring message', '2026-11-27', entries, await Z.parsePrivateKey(k.priv));
       const t1 = Date.now();
       const armored = Z.armor(body);
       await Z.verifyRing(Z.dearmor(armored));
@@ -39,7 +43,7 @@ const kinds = process.argv.slice(2);
   });
 
   await test('tampering with any one response is detected', async () => {
-    const body = await Z.signRing('m', '2026-11-27', entries, await Z.parsePrivateKey(keys[0].priv));
+    const body = await sign('m', '2026-11-27', entries, await Z.parsePrivateKey(keys[0].priv));
     // Flip one bit at many positions across every key's c and z.
     const step = Math.max(1, Math.floor(body.proof.length / 60));
     for (let i = 0; i < body.proof.length; i += step) {
@@ -50,8 +54,8 @@ const kinds = process.argv.slice(2);
   });
 
   await test('proof entries look alike whoever signed (lengths)', async () => {
-    const a = await Z.signRing('m', '2026-11-27', entries, await Z.parsePrivateKey(keys[0].priv));
-    const b = await Z.signRing('m', '2026-11-27', entries, await Z.parsePrivateKey(keys[keys.length - 1].priv));
+    const a = await sign('m', '2026-11-27', entries, await Z.parsePrivateKey(keys[0].priv));
+    const b = await sign('m', '2026-11-27', entries, await Z.parsePrivateKey(keys[keys.length - 1].priv));
     assert(a.proof.length === b.proof.length, 'proof lengths differ');
     assert(Z.armor(a).length === Z.armor(b).length, 'armored lengths differ');
   });

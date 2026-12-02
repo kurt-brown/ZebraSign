@@ -1,11 +1,20 @@
-// The ring signature: a CDS OR-proof made non-interactive with Fiat-Shamir.
+// The ring signature, in two formats. See PROTOCOL.md.
 //
-// Each ring key i gets a 128-bit challenge c_i. The XOR of all c_i must equal
+// Format 2: a CDS OR-proof made non-interactive with Fiat-Shamir. Each ring
+// key i gets a 128-bit challenge c_i. The XOR of all c_i must equal
 // H(transcript)[0..16]. The signer simulates every other key's proof with a
-// random c_i, then answers its own share honestly. See PROTOCOL.md.
+// random c_i, then answers its own share honestly. The proof stores every c_i.
+//
+// Format 3: an Abe-Ohkubo-Suzuki ring. Each key's challenge is a hash of the
+// previous key's commitment, around a loop, so the proof stores one
+// challenge plus the responses. The signer starts the loop at its own key,
+// simulates its way round, and answers where the loop closes.
 
 const DOMAIN = 'zebrasign-github-v2';
-const FORMAT = 2;
+const DOMAIN3 = 'zebrasign-github-v3';
+const FORMATS = [2, 3];
+// What the sign page makes. Both formats verify.
+const SIGN_FORMAT = 2;
 const ARMOR_BEGIN = '-----BEGIN ZEBRASIGN SIGNATURE-----';
 const ARMOR_END = '-----END ZEBRASIGN SIGNATURE-----';
 
@@ -25,10 +34,23 @@ async function challenge(body, commitments) {
   return (await sha256(transcript(body, commitments))).subarray(0, CHAL_BYTES);
 }
 
+// Format 3: everything the proof covers except commitments, hashed once.
+async function baseHash3(body) {
+  const parts = [sshString(DOMAIN3), sshString(body.signed_at), sshString(body.msg), u32be(body.ring.length)];
+  for (const e of body.ring) parts.push(sshString(e.login), sshString(String(e.id)), sshString(e.blob));
+  return sha256(concatBytes(...parts));
+}
+
+// Format 3: the challenge for key i, from the previous key's commitment.
+async function link3(base, i, t) {
+  return (await sha256(concatBytes(sshString(DOMAIN3 + '/link'), base, u32be(i), sshString(t)))).subarray(0, CHAL_BYTES);
+}
+
 // entries: [{ login, userId, key }] where key comes from prepareKey().
 // priv: from parsePrivateKey(). Returns the body: { v, msg, signed_at,
 // ring: [{ login, id, key }], proof } where proof is c_i || z_i for each key.
-async function signRing(msg, signedAt, entries, priv) {
+async function signRing(msg, signedAt, entries, priv, format = SIGN_FORMAT) {
+  if (!FORMATS.includes(format)) fail('Unknown signature format.');
   if (!entries.length) fail('The ring is empty.');
   const ring = entries.slice().sort(ringCompare);
   for (let i = 1; i < ring.length; i++) {
@@ -38,9 +60,14 @@ async function signRing(msg, signedAt, entries, priv) {
   if (me < 0) fail('This private key doesn\'t match any key in the ring.');
 
   const body = {
-    v: FORMAT, msg, signed_at: signedAt,
+    v: format, msg, signed_at: signedAt,
     ring: ring.map((e) => ({ login: e.login, id: e.userId, key: e.key.line, blob: e.key.blob })),
   };
+  if (format === 3) {
+    body.proof = await prove3(body, ring, me, priv);
+    for (const e of body.ring) delete e.blob;
+    return body;
+  }
   const cs = [], ts = [], zs = [];
   let mine;
   for (let i = 0; i < ring.length; i++) {
@@ -64,12 +91,32 @@ async function signRing(msg, signedAt, entries, priv) {
   return body;
 }
 
-// Binary format, version 2. Integers are unsigned LEB128 varints.
+// Format 3 proof: c_0 then z_i for each key, in ring order.
+async function prove3(body, ring, me, priv) {
+  const n = ring.length, zs = [];
+  const base = await baseHash3(body);
+  const mine = await ring[me].key.proto.commit(ring[me].key);
+  let i = (me + 1) % n;
+  let c = await link3(base, i, mine.t);
+  let c0 = i === 0 ? c : null;
+  while (i !== me) {
+    const sim = await ring[i].key.proto.simulate(ring[i].key, c);
+    zs[i] = sim.z;
+    i = (i + 1) % n;
+    c = await link3(base, i, sim.t);
+    if (i === 0) c0 = c;
+  }
+  zs[me] = await ring[me].key.proto.respond(ring[me].key, priv.sec, mine.st, c);
+  return concatBytes(c0, ...zs);
+}
+
+// Binary format, versions 2 and 3; they differ only in the proof. Integers are unsigned LEB128 varints.
 //   byte 2 | u16 days since 1970-01-01 (signed_at) | varint len, message UTF-8
 //   varint users | per user, in ring order:
 //     varint user ID | varint len, login | varint keys | per key: varint len, SSH key blob
-//   proof: per key, in ring order: 16-byte c, then z (32 bytes for Ed25519 and
-//   P-256; the modulus length for RSA)
+//   proof, version 2: per key, in ring order: 16-byte c, then z
+//   proof, version 3: 16-byte c_0, then per key, in ring order: z
+//   z is 32 bytes for Ed25519 and P-256, the modulus length for RSA.
 const DAY_MS = 86400000;
 
 function varint(n) {
@@ -81,7 +128,7 @@ const lenBytes = (u8) => concatBytes(varint(u8.length), u8);
 
 function encodeBody(body) {
   const days = Date.parse(body.signed_at + 'T00:00:00Z') / DAY_MS;
-  const parts = [Uint8Array.of(FORMAT, days >> 8, days & 255), lenBytes(te.encode(body.msg))];
+  const parts = [Uint8Array.of(body.v, days >> 8, days & 255), lenBytes(te.encode(body.msg))];
   const groups = [];
   for (const e of body.ring) {
     const g = groups[groups.length - 1];
@@ -122,7 +169,7 @@ class BinReader {
 function decodeBody(bytes) {
   const r = new BinReader(bytes);
   const [v, d1, d2] = r.bytes(3);
-  if (v !== FORMAT) fail('This signature uses a format this page doesn\'t know (version ' + v + ').');
+  if (!FORMATS.includes(v)) fail('This signature uses a format this page doesn\'t know (version ' + v + ').');
   const signed_at = new Date(((d1 << 8) | d2) * DAY_MS).toISOString().slice(0, 10);
   let msg;
   try { msg = tdStrict.decode(r.lenBytes(1 << 20)); } catch (e) {
@@ -175,7 +222,7 @@ const LOGIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 // Checks the proof against the keys carried in the signature. Doesn't touch
 // the network. Returns { body, ring: [{ login, id, key }] } or throws ZsError.
 async function verifyRing(body) {
-  if (!body || typeof body !== 'object' || body.v !== FORMAT) fail('Unknown signature version.');
+  if (!body || typeof body !== 'object' || !FORMATS.includes(body.v)) fail('Unknown signature version.');
   if (!isWellFormed(body.msg)) fail('The signature has no valid message.');
   if (typeof body.signed_at !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.signed_at)) fail('The signature has no valid date.');
   if (!Array.isArray(body.ring) || !body.ring.length) fail('The signature has no ring.');
@@ -202,6 +249,25 @@ async function verifyRing(body) {
     }
   }
 
+  const hb = { msg: body.msg, signed_at: body.signed_at, ring: ring.map((e) => ({ login: e.login, id: e.userId, blob: e.key.blob })) };
+  const bad = () => fail('The signature doesn\'t check out. The message, the ring, or the proof was changed, or it was never valid.');
+
+  if (body.v === 3) {
+    const want = CHAL_BYTES + ring.reduce((n, e) => n + e.key.proto.zLen(e.key), 0);
+    if (body.proof.length !== want) fail('The proof doesn\'t match the ring. The signature may be cut off or changed.');
+    const base = await baseHash3(hb);
+    const c0 = body.proof.subarray(0, CHAL_BYTES);
+    let c = c0;
+    for (let i = 0, o = CHAL_BYTES; i < ring.length; i++) {
+      const z = body.proof.subarray(o, o + ring[i].key.proto.zLen(ring[i].key)); o += z.length;
+      const t = await ring[i].key.proto.recompute(ring[i].key, c, z);
+      if (!t) fail('The proof is damaged.');
+      c = await link3(base, (i + 1) % ring.length, t);
+    }
+    if (!bytesEqual(c, c0)) bad();
+    return { body, ring };
+  }
+
   const acc = new Uint8Array(CHAL_BYTES), ts = [];
   const want = ring.reduce((n, e) => n + CHAL_BYTES + e.key.proto.zLen(e.key), 0);
   if (body.proof.length !== want) fail('The proof doesn\'t match the ring. The signature may be cut off or changed.');
@@ -213,8 +279,7 @@ async function verifyRing(body) {
     ts.push(t);
     xorInto(acc, c);
   }
-  const hb = { msg: body.msg, signed_at: body.signed_at, ring: ring.map((e) => ({ login: e.login, id: e.userId, blob: e.key.blob })) };
   const h = await challenge(hb, ts);
-  if (!bytesEqual(h, acc)) fail('The signature doesn\'t check out. The message, the ring, or the proof was changed, or it was never valid.');
+  if (!bytesEqual(h, acc)) bad();
   return { body, ring };
 }
