@@ -3,6 +3,8 @@
 Sign a message as "one of these GitHub users", using the SSH keys GitHub
 publishes. Runs in the browser: https://kurt-brown.github.io/ZebraSign/
 
+[Watch the 70-second explainer video](media/explainer/zebrasign-explainer.mp4) ([captions](media/explainer/captions.vtt)).
+
 This is a test version. It replaces the original ZebraSign desktop app
 ([kurt-brown/zebra](https://github.com/kurt-brown/zebra)), which used its
 own keys and is no longer maintained. The two formats aren't compatible.
