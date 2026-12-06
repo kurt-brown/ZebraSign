@@ -23,6 +23,13 @@ const sign = (m, d, e, p) => Z.signRing(m, d, e, p, FMT);
     }
   });
 
+  await test('only Ed25519 and P-256 keys are flagged', async () => {
+    for (const kind of kinds) {
+      const pk = await Z.prepareKey(makeKey(kind).pub);
+      assert(pk.key.flagged === (kind === 'ed25519' || kind === 'p256'), kind + ' flagged=' + pk.key.flagged);
+    }
+  });
+
   const keys = [];
   for (const kind of kinds) keys.push(makeKey(kind), makeKey(kind));
   const entries = [];

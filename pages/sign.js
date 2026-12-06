@@ -62,6 +62,8 @@ async function fetchRing() {
   if (entries.length) {
     sum.textContent = 'Ring: ' + plural(usable.length, 'user') + ', ' + plural(entries.length, 'key') + '.' +
       (usable.length === 1 ? ' With one user, the signature shows who signed it. Add others to hide among them.' : '');
+    const warn = flaggedNote(entries.map((e) => e.key));
+    if (warn) sum.append(warn);
     ring = { entries, users: usable, signedAt: new Date().toISOString().slice(0, 10), loginsText: text };
   } else {
     sum.textContent = 'No usable keys, so there is no ring yet.';

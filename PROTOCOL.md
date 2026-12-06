@@ -35,13 +35,14 @@ proofs, makes an honest commitment for its own key, computes `c`, sets its own
 
 ## Per key type
 
-**Ed25519 and P-256.** Schnorr proof of knowledge of `x` with `X = xG`.
-Commitment `R = rG`, response `s = r + c_i x mod q` (32 bytes), check
-`R = sG - c_i X`. `c_i` is read as a 128-bit big-endian integer. For Ed25519,
-`x` is the clamped scalar from SHA-512 of the seed, reduced mod q. Commitments
-are the 32-byte Ed25519 encoding or the 33-byte compressed SEC1 point. Ed25519
-keys that are the identity or not in the prime-order subgroup are rejected;
-P-256 keys must be on the curve.
+**Ed25519, P-256, P-384 and P-521.** Schnorr proof of knowledge of `x` with
+`X = xG`. Commitment `R = rG`, response `s = r + c_i x mod q` (32 bytes for
+Ed25519 and P-256, 48 for P-384, 66 for P-521), check `R = sG - c_i X`. `c_i`
+is read as a 128-bit big-endian integer. For Ed25519, `x` is the clamped
+scalar from SHA-512 of the seed, reduced mod q. Commitments are the 32-byte
+Ed25519 encoding or the compressed SEC1 point. Ed25519 keys that are the
+identity or not in the prime-order subgroup are rejected. NIST-curve keys
+must be on the curve, whose cofactor is 1.
 
 **RSA.** Single-round Guillou–Quisquater with exponent `E = e^m`, where `m` is
 the smallest integer with `e^m >= 2^128` (`m = 8` for e = 65537, `m = 81` for
@@ -53,7 +54,7 @@ from `(e, n)` with minimal mpints. The key's owner computes the secret
 `z = r · x^c_i mod n` (`len(n)` bytes), check `t = z^E · y^(-c_i) mod n`, with
 `c_i` as a 128-bit integer.
 
-Keys are rejected if `n` is under 2048 bits, even, has a factor below 2^16,
+Keys are rejected if `n` is under 3072 bits, even, has a factor below 2^16,
 passes a base-2 Fermat test (i.e. looks prime), or is a perfect power, or if
 `e` isn't a prime in `[3, 2^32)`. Keys anyone can factor are rejected too:
 those with the ROCA fingerprint (CVE-2017-15361; `n mod p` in the subgroup
@@ -129,7 +130,7 @@ The encoding is format 2's with version byte 3 and the proof laid out as
 `c_0 || z_0 || ... || z_{n-1}`.
 
 *Anonymity.* Given `c_0`, every `z_i` is uniform (a uniform scalar for
-Ed25519 and P-256, uniform in `[1, n-1]` for RSA) whichever key signed, and
+the elliptic-curve keys, uniform in `[1, n-1]` for RSA) whichever key signed, and
 everything else is determined by them. As in format 2, the signer is hidden
 even from someone who knows every private key.
 
@@ -138,7 +139,7 @@ loop must at some point query `L(k, t_{k-1})` and then use a `z_k` that
 answers that challenge for key `k`, while every other link is already fixed.
 Rewinding to that query and answering it with a fresh 128-bit value (the
 forking lemma, as in the AOS paper) gives two accepting answers to the same
-commitment `t_k` with challenges `c ≠ c'`. For Ed25519 and P-256 that gives
+commitment `t_k` with challenges `c ≠ c'`. For the elliptic-curve keys that gives
 the discrete log. For RSA, the argument under format 2 applies unchanged:
 `Δ = c − c'` is the difference of two independent uniform 128-bit values,
 so for a genuine key (`gcd(e, φ(n)) = 1`) extraction always succeeds, and
@@ -150,6 +151,45 @@ number of oracle queries, as for AOS in general.
 or challenge can't be reused as a format 3 one. The loop starts at the first
 key in the standard ring order, and each link hashes its position, so the
 proof can't be read against a reordered ring.
+
+## Key types and the December 2026 NSA advisory
+
+On December 2, 2026 the NSA advised operators of US national security systems
+to accelerate their move to post-quantum cryptography, citing discoveries
+that AI companies disclosed to the government. The joint ONCD/NSA/CISA
+statement says these affect some cryptography in use but are not an
+immediate and widespread threat. The advisory's inventory step lists
+elliptic curves other than P-384 and P-521, and EdDSA, as not approved. It
+does not say they are broken. Some cryptographers read it as meaning that
+256-bit curves (P-256 and Curve25519/Ed25519) are broken or much weaker than
+thought, possibly by a classical attack. Nothing has been published.
+
+What this means for ZebraSign, if that reading is right:
+
+- **Anonymity is unaffected.** The signer is hidden even from someone who
+  knows every private key in the ring (see the last point under "For the
+  reviewer"), so breaking keys later doesn't reveal who signed.
+- **Forgery.** Each per-key proof for Ed25519 and P-256 rests on the discrete
+  log in that group, and a ring is only as strong as its weakest key.
+  Someone who can break any one Ed25519 or P-256 key in a ring can sign as
+  the whole ring without being in it. Most GitHub keys are Ed25519.
+- **Dates.** `signed_at` is chosen by the signer, so a forged signature can
+  claim any earlier date.
+
+What ZebraSign does:
+
+- Accepts P-384 and P-521 keys, which the advisory still approves.
+- Requires RSA keys of at least 3072 bits, the size the advisory points to
+  and the minimum GitHub now enforces for new RSA keys. Existing 2048-bit
+  keys that GitHub still lists are skipped.
+- Still accepts Ed25519 and P-256 keys, but both pages warn when a ring
+  contains any, and link to the FAQ.
+
+A ring made only of RSA-3072-or-larger, P-384 and P-521 keys is not affected
+by this reading. None of the accepted key types is post-quantum. GitHub
+doesn't yet accept post-quantum signature keys, and ML-DSA has no
+Schnorr-style proof that fits either ring format, so a post-quantum
+ZebraSign needs a different construction.
 
 ## For the reviewer
 
@@ -168,9 +208,12 @@ proof can't be read against a reordered ring.
   extra bits and reduced.
 - No constant-time arithmetic: JavaScript BigInt can't provide it.
 - A ring is only as hard to forge as its weakest key: whoever breaks or holds
-  any one ring key can sign as the ring. RSA-2048 (about 112-bit security) is
-  the weakest accepted, and the modulus checks can't prove a modulus is hard
-  to factor.
+  any one ring key can sign as the ring. RSA-3072 (about 128-bit security
+  classically) is the smallest RSA accepted, and the modulus checks can't
+  prove a modulus is hard to factor.
+- The NSA advisory above: should rings with Ed25519 or P-256 keys be accepted
+  with a warning, as now, or refused? How should a ring's strength be stated
+  when it includes them?
 - The signer's anonymity doesn't depend on the keys staying secure: the faked
   answers have the same distribution as the real one (up to negligible
   sampling bias), so even someone who later learns every private key in the

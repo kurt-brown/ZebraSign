@@ -29,19 +29,25 @@ PRIVATE_TYPES['ssh-ed25519'] = async (r) => {
   return { id: 'ed25519:' + toHex(pub), sec: { x }, blob: concatBytes(sshString('ssh-ed25519'), sshString(pub)) };
 };
 
-// From a P-256 secret scalar, with the public point if the file has one.
-function p256Private(d, qBytes) {
-  if (d <= 0n || d >= P256.q) fail('The P-256 key is damaged.');
-  const Q = P256.encodeUncompressed(P256.mul(P256.G, d));
-  if (qBytes && !bytesEqual(Q, qBytes)) fail('The P-256 key is damaged.');
-  return { id: 'p256:' + toHex(Q), sec: { x: d }, blob: concatBytes(sshString('ecdsa-sha2-nistp256'), sshString('nistp256'), sshString(Q)) };
+// From an ECDSA secret scalar on one of the NIST curves, with the public
+// point if the file has one.
+const EC_CURVES = { nistp256: [P256, 'P-256'], nistp384: [P384, 'P-384'], nistp521: [P521, 'P-521'] };
+function ecPrivate(curveName, d, qBytes) {
+  const [C, label] = EC_CURVES[curveName];
+  if (d <= 0n || d >= C.q) fail('The ' + label + ' key is damaged.');
+  const Q = C.encodeUncompressed(C.mul(C.G, d));
+  if (qBytes && !bytesEqual(Q, qBytes)) fail('The ' + label + ' key is damaged.');
+  const type = 'ecdsa-sha2-' + curveName;
+  return { id: C.name + ':' + toHex(Q), sec: { x: d }, blob: concatBytes(sshString(type), sshString(curveName), sshString(Q)) };
 }
 
-PRIVATE_TYPES['ecdsa-sha2-nistp256'] = async (r) => {
-  if (r.text() !== 'nistp256') fail('The P-256 key is damaged.');
-  const qBytes = r.string();
-  return p256Private(r.mpint(), qBytes);
-};
+for (const curveName of Object.keys(EC_CURVES)) {
+  PRIVATE_TYPES['ecdsa-sha2-' + curveName] = async (r) => {
+    if (r.text() !== curveName) fail('The ' + EC_CURVES[curveName][1] + ' key is damaged.');
+    const qBytes = r.string();
+    return ecPrivate(curveName, r.mpint(), qBytes);
+  };
+}
 
 const OPENSSH_MAGIC = te.encode('openssh-key-v1\0');
 

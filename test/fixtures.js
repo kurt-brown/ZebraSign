@@ -7,7 +7,9 @@ const sshpk = need('sshpk');
 function genNode(kind, bits) {
   if (kind === 'ed25519') return crypto.generateKeyPairSync('ed25519');
   if (kind === 'p256') return crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-  if (kind === 'rsa') return crypto.generateKeyPairSync('rsa', { modulusLength: bits || 2048 });
+  if (kind === 'p384') return crypto.generateKeyPairSync('ec', { namedCurve: 'secp384r1' });
+  if (kind === 'p521') return crypto.generateKeyPairSync('ec', { namedCurve: 'secp521r1' });
+  if (kind === 'rsa') return crypto.generateKeyPairSync('rsa', { modulusLength: bits || 3072 });
   throw new Error(kind);
 }
 

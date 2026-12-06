@@ -127,7 +127,7 @@ KEY_TYPES['ssh-rsa'] = {
   async parse(r) {
     const e = r.mpint(), n = r.mpint();
     const bits = bitLength(n);
-    if (bits < 2048) fail('RSA key is ' + bits + ' bits; at least 2048 are needed.');
+    if (bits < 3072) fail('RSA key is ' + bits + ' bits. ZebraSign needs at least 3072, as GitHub now does for new keys.');
     if (bits > 16384) fail('RSA key is too large.');
     if (e >= 2n ** 32n || !isSmallPrime(Number(e)) || e < 3n) fail('RSA key has an unusual public exponent.');
     const problem = modulusProblem(n);

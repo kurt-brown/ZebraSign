@@ -32,6 +32,11 @@ function makeSchnorr(group, scalarLen) {
 
 const KEY_TYPES = {};
 
+// Key types that the NSA's December 2026 advisory lists as not approved
+// (256-bit elliptic curves and EdDSA). Still accepted; the pages warn. See
+// PROTOCOL.md.
+const FLAGGED_KINDS = new Set(['ed25519', 'p256']);
+
 KEY_TYPES['ssh-ed25519'] = {
   kind: 'ed25519',
   proto: makeSchnorr(ED, 32),
@@ -48,23 +53,24 @@ KEY_TYPES['ssh-ed25519'] = {
   },
 };
 
-KEY_TYPES['ecdsa-sha2-nistp256'] = {
-  kind: 'p256',
-  proto: makeSchnorr(P256, 32),
-  async parse(r) {
-    if (r.text() !== 'nistp256') fail('P-256 key names the wrong curve.');
-    const q = r.string();
-    const point = P256.decode(q);
-    if (!point) fail('P-256 key is not a valid curve point.');
-    return { point, id: 'p256:' + toHex(q) };
-  },
-};
+// ECDSA keys on the NIST curves: OpenSSH names the curve, then the point.
+for (const [curveName, C, label] of [['nistp256', P256, 'P-256'], ['nistp384', P384, 'P-384'], ['nistp521', P521, 'P-521']]) {
+  KEY_TYPES['ecdsa-sha2-' + curveName] = {
+    kind: C.name,
+    proto: makeSchnorr(C, byteLength(C.q)),
+    async parse(r) {
+      if (r.text() !== curveName) fail(label + ' key names the wrong curve.');
+      const q = r.string();
+      const point = C.decode(q);
+      if (!point) fail(label + ' key is not a valid curve point.');
+      return { point, id: C.name + ':' + toHex(q) };
+    },
+  };
+}
 
 const UNUSABLE_TYPES = {
   'sk-ssh-ed25519@openssh.com': 'Hardware security key; it can\'t be used in a ring.',
   'sk-ecdsa-sha2-nistp256@openssh.com': 'Hardware security key; it can\'t be used in a ring.',
-  'ecdsa-sha2-nistp384': 'P-384 keys aren\'t supported.',
-  'ecdsa-sha2-nistp521': 'P-521 keys aren\'t supported.',
   'ssh-dss': 'DSA keys aren\'t supported.',
 };
 
@@ -96,7 +102,7 @@ async function prepareKey(line) {
     return {
       usable: true,
       key: Object.assign(pub, {
-        type, kind: kt.kind, proto: kt.proto, blob: kl.blob,
+        type, kind: kt.kind, proto: kt.proto, blob: kl.blob, flagged: FLAGGED_KINDS.has(kt.kind),
         line: type + ' ' + b64enc(kl.blob), fpHash: hash, fp: fingerprint(hash),
       }),
     };

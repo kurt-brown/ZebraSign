@@ -29,7 +29,8 @@ function derSeq(u8) {
   return out;
 }
 const derInt = (t) => { if (t.tag !== 2) fail('The key is damaged.'); return bytesToBig(t.value); };
-const OID_RSA = '2a864886f70d010101', OID_EC = '2a8648ce3d0201', OID_P256 = '2a8648ce3d030107', OID_ED25519 = '2b6570';
+const OID_RSA = '2a864886f70d010101', OID_EC = '2a8648ce3d0201', OID_ED25519 = '2b6570';
+const OID_CURVES = { '2a8648ce3d030107': 'nistp256', '2b81040022': 'nistp384', '2b81040023': 'nistp521' };
 
 async function rsaFromPkcs1(der) {
   const s = derSeq(derRead(der).value);
@@ -43,10 +44,11 @@ function ecFromSec1(der, outerCurveOid) {
   if (s.length < 2 || s[1].tag !== 4) fail('The EC key is damaged.');
   let curve = outerCurveOid;
   for (const t of s.slice(2)) if (t.tag === 0xa0) curve = toHex(derRead(t.value).value);
-  if (curve && curve !== OID_P256) fail('Only P-256 EC keys are supported.');
+  const curveName = curve ? OID_CURVES[curve] : 'nistp256'; // no curve named: the old default
+  if (!curveName) fail('Only P-256, P-384 and P-521 EC keys are supported.');
   let pubBytes = null;
   for (const t of s.slice(2)) if (t.tag === 0xa1) pubBytes = derRead(t.value).value.subarray(1); // BIT STRING
-  return Object.assign(p256Private(bytesToBig(s[1].value), pubBytes), { type: 'ecdsa-sha2-nistp256' });
+  return Object.assign(ecPrivate(curveName, bytesToBig(s[1].value), pubBytes), { type: 'ecdsa-sha2-' + curveName });
 }
 
 async function fromPkcs8(der) {

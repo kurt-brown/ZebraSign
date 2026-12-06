@@ -44,7 +44,7 @@ function makeEncrypted(kind, pass, cipher) {
     }
   });
 
-  for (const kind of ['ed25519', 'p256']) {
+  for (const kind of ['ed25519', 'p256', 'p384', 'p521']) {
     for (const cipher of ['aes256-ctr', 'aes128-ctr', 'aes256-gcm@openssh.com', 'aes128-gcm@openssh.com', 'aes256-cbc']) {
       await test(`${kind} with ${cipher}`, async () => {
         const pass = 'correct horse ' + kind;

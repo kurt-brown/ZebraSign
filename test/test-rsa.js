@@ -25,8 +25,8 @@ async function roundTrip(privText, pubLine, pass) {
     }
   });
 
-  await test('OpenSSH RSA 2048 and 4096, plain and with passphrase', async () => {
-    for (const bits of [2048, 4096]) {
+  await test('OpenSSH RSA 3072 and 4096, plain and with passphrase', async () => {
+    for (const bits of [3072, 4096]) {
       const k = makeKey('rsa', { bits });
       const body = await roundTrip(k.priv, k.pub);
       assert(body.proof.length === 16 + bits / 8, 'expected one round: ' + body.proof.length);
@@ -35,7 +35,7 @@ async function roundTrip(privText, pubLine, pass) {
     await roundTrip(k.priv, k.pub, 'pw');
   });
 
-  const { privateKey: rsaNode } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const { privateKey: rsaNode } = crypto.generateKeyPairSync('rsa', { modulusLength: 3072 });
   const rsaPub = pubOf(rsaNode);
 
   await test('PEM PKCS#1, unencrypted', async () => {
@@ -59,7 +59,7 @@ async function roundTrip(privText, pubLine, pass) {
 
   await test('PKCS#8 for all three types; encrypted PKCS#8 refused plainly', async () => {
     await roundTrip(rsaNode.export({ type: 'pkcs8', format: 'pem' }), rsaPub);
-    for (const kind of ['ed25519', 'p256']) {
+    for (const kind of ['ed25519', 'p256', 'p384', 'p521']) {
       const k = makeKey(kind);
       await roundTrip(k.nodeKey.export({ type: 'pkcs8', format: 'pem' }), k.pub);
     }
@@ -67,16 +67,18 @@ async function roundTrip(privText, pubLine, pass) {
     await rejects(Z.parsePrivateKey(enc, 'x'), /Encrypted PKCS#8/);
   });
 
-  await test('SEC1 EC PEM, plain and legacy-encrypted', async () => {
-    const k = makeKey('p256');
-    await roundTrip(k.nodeKey.export({ type: 'sec1', format: 'pem' }), k.pub);
-    await roundTrip(k.nodeKey.export({ type: 'sec1', format: 'pem', cipher: 'aes-128-cbc', passphrase: 'ec' }), k.pub, 'ec');
+  await test('SEC1 EC PEM, plain and legacy-encrypted, all three curves', async () => {
+    for (const kind of ['p256', 'p384', 'p521']) {
+      const k = makeKey(kind);
+      await roundTrip(k.nodeKey.export({ type: 'sec1', format: 'pem' }), k.pub);
+      await roundTrip(k.nodeKey.export({ type: 'sec1', format: 'pem', cipher: 'aes-128-cbc', passphrase: 'ec' }), k.pub, 'ec');
+    }
   });
 
   await test('e = 3 works (128 one-bit rounds)', async () => {
-    const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048, publicExponent: 3 });
+    const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 3072, publicExponent: 3 });
     const body = await roundTrip(privateKey.export({ type: 'pkcs1', format: 'pem' }), pubOf(privateKey));
-    assert(body.proof.length === 16 + 256, 'expected one round');
+    assert(body.proof.length === 16 + 384, 'expected one round');
   });
 
   await test('two answers to one commitment reveal an e-th root of y (special soundness)', async () => {
@@ -116,15 +118,18 @@ async function roundTrip(privText, pubLine, pass) {
   };
 
   await test('weak RSA keys are skipped', async () => {
-    const { privateKey: small } = crypto.generateKeyPairSync('rsa', { modulusLength: 1024 });
-    let r = await Z.prepareKey(pubOf(small));
-    assert(!r.usable && /2048/.test(r.reason), r.reason);
+    for (const bits of [1024, 2048]) {
+      const { privateKey: small } = crypto.generateKeyPairSync('rsa', { modulusLength: bits });
+      const r = await Z.prepareKey(pubOf(small));
+      assert(!r.usable && /3072/.test(r.reason), bits + ': ' + r.reason);
+    }
+    let r;
     // A prime modulus: anyone could take e-th roots.
-    const prime = crypto.generatePrimeSync(2048, { bigint: true });
+    const prime = crypto.generatePrimeSync(3072, { bigint: true });
     r = await Z.prepareKey(rsaLine(65537n, prime));
     assert(!r.usable && /invalid modulus/.test(r.reason), 'prime accepted');
     // A perfect square of a prime.
-    const p = crypto.generatePrimeSync(1100, { bigint: true });
+    const p = crypto.generatePrimeSync(1600, { bigint: true });
     r = await Z.prepareKey(rsaLine(65537n, p * p));
     assert(!r.usable && /invalid modulus/.test(r.reason), 'square accepted');
     // Even exponent.
@@ -138,7 +143,7 @@ async function roundTrip(privText, pubLine, pass) {
 
   // Deliberately weak keys, made by a script with primes chosen to be broken.
   const WEAK = {
-    "fermat": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCIN06JC/1KARxzVcSpZYhdmpuOXKNCI6OaaAc1VUKmp6RRJ8BL3vdy/tltvywCvMLygBwnXygCGIhxPcc+yxWLfDld+h6pQV2+lgpD+JJeu1wLqUI6PF0Hz0i5SzsWSGILJYKPLqYQIY9V35jKBtaXXtQb07kAZ2jOCXnBa4yasoOGQnL/i3x6SFNc1xF/4FNxYdYWRaKXoGVzOaNwsFMn53Wfy5HOQVcYOf92lOs3XgPrRfjSL/Ocu8dY+CSS6+lR41IHgmBMkkXdwWr3w6i9zDNf53CrHwHTjsgSVPlj6SMtwnsKpeExQNFa+sRCZIaOp2erLVYnfWQJuYPYf3yr",
+    "fermat": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDQ+akjmA75zd9I4LhwRjZT5G30Xl0cpug8psliSjJ7cxeUGfEEFj6CWfqJtUutVXvqH2Bs9900fI6FZBf61q2tlIiymEULsAGl+zUAwDNS6ryfR25Dn4iz4JIcVdkSsuQ9CX2aNVExKt6VtHWoT19JBBBUCe03iyugUTBw4WLgFbcgkhSHBkv1aKql4zGcI5V0c47KFN819k3OZQAoqutOJaDGQ92xunZtPepPAVsO08TxdGhHuZQl6tZmlPn5mSidB7B02GTMZlrAaBNdALs/aD7jmrHYveyB0dGqrhG/zf1SDNDMUfjOiHVwe5i9K0N8Yg9Z2YM9yTDqwtdeyK8ow5usY/VRmlXMgeE2X6LAtJzkn6iM76jETXk8KgMQxaqHKdDiV0VqTBRTU9OlN3YWjlLo09OVTkkUVgaZQxcxlDPxR2cc9h42keuAT6zcHjaRcWLXjg02pFs6Elm1/Zt//r4uByPDHiVZY6bX/oZlWZS7/R+fbrV3egrIWUgdwlU=",
     "roca": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAEOxzGxXXCd7F+1xTrnddPXdLWcOyUlt2lhYGACQg1g2Q92JQrQKmv0w0DeLAO7MvXkAiPiNx9Wh7enILA+5iQvDSyyOn9SkmTJ8P8eCPg0xijukdzoRLbKp5+vFN6s/JjmaGyEJm9tHZf/3T4LqCC+oPWWTU4Ea5NJ5myB1knyn5iFgUfibFzFE3vL8xgRRLUbfcwc+GLvShccJlg4NStrx8ge0ffPXr4SFB+RMAZZTrpkiYlpd59Lka/qwdGbY57BVIp9OaNRqaQ2CDMAh+LMNUePV0UE4TxFskU+nFj5/EXuCBpWPcLLex6TfWN40zpVuT+QCrzmLqBFub2atWMk="
   };
   const modulusOf = (line) => { const r = new Z.SshReader(Z.b64dec(line.split(' ')[1])); r.text(); r.mpint(); return r.mpint(); };
@@ -154,7 +159,7 @@ async function roundTrip(privText, pubLine, pass) {
     assert(!r.usable && /too close together/.test(r.reason), r.reason);
   });
   await test('normal keys pass the weak-key checks quickly', async () => {
-    for (const bits of [2048, 4096]) {
+    for (const bits of [3072, 4096]) {
       const k = makeKey('rsa', { bits });
       const t = Date.now();
       const r = await Z.prepareKey(k.pub);
