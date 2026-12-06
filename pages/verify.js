@@ -31,6 +31,7 @@ async function verify() {
   const proof = el('dd', { class: 'verdict v-pending' }, word, ' ', line);
   const keysLine = el('span');
   const notes = el('div');
+  const warn = flaggedNote(ring.map((e) => e.key));
   const set = (cls, w, text) => { proof.className = 'verdict ' + cls; word.textContent = w; line.textContent = text; };
   const fetched = 'The signer fetched these keys from GitHub on ' + fmtDate(body.signed_at) + '.';
   keysLine.textContent = fetched;
@@ -42,7 +43,7 @@ async function verify() {
         users.map((u) => el('span', { class: 'who' }, avatarImg(u.id), profileLink(u.login), u.note))),
       el('dt', null, 'Signature proof'), proof,
       el('dt', null, 'Keys'),
-      el('dd', null, keysLine,
+      el('dd', null, keysLine, warn,
         el('details', { class: 'more' }, el('summary', null, 'Show keys'),
           el('div', { class: 'idlist' }, users.map((u) => el('div', { class: 'idrow' }, avatarImg(u.id),
             el('div', { class: 'idmeta' }, el('div', { class: 'idname' }, u.login),
