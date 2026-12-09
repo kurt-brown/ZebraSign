@@ -132,6 +132,7 @@ button:disabled:hover{color:var(--ink);background:transparent}
 .who a{color:var(--ink);text-decoration:none;font-weight:600}
 .who a:hover{color:var(--accent)}
 .who .idnote{margin-left:0}
+.who .name{font-weight:600}
 .vword{font-weight:700;color:var(--ink);margin-right:2px}
 .v-valid .vword{color:var(--green)}
 .v-warn .vword{color:var(--amber)}

@@ -131,7 +131,7 @@ const ok = (m) => console.log('  ok  ' + m);
   await check(sig);
   await settled();
   const rt = await page.textContent('#result');
-  rt.includes('1 of 4 is no longer listed there') && rt.includes('now caroline') ? ok('rotated key and rename shown') : fail('rotation: ' + rt);
+  rt.includes('1 of 4 is no longer listed there') && rt.includes('caroline') && rt.includes('signed as carol') ? ok('rotated key and rename shown') : fail('rotation: ' + rt);
   const rv = await page.textContent('.verdict');
   rv.includes('Not confirmed') && !rv.includes('Exactly one') ? ok('missing key: proof says not confirmed') : fail('rotation verdict: ' + rv);
   await page.screenshot({ path: shots + '/verify-rotated.png', fullPage: true });
@@ -145,6 +145,19 @@ const ok = (m) => console.log('  ok  ' + m);
     await settled();
     const sv = await page.textContent('.verdict');
     sv.includes('alice signed the message.') && sv.includes("isn't hidden") ? ok('one-user verdict names the signer') : fail('one-user verdict: ' + sv);
+  }
+
+  // A real signature under a false name: alice's account and key, labeled torvalds.
+  {
+    const ak = (await Z.prepareKey(alice.pub)).key;
+    const sb = await Z.signRing('Linus here.', '2026-11-27', [{ login: 'torvalds', userId: 583231, key: ak }], await Z.parsePrivateKey(alice.priv, 'zebra crossing'));
+    await check(Z.armor(sb));
+    await settled();
+    const sv = await page.textContent('.verdict');
+    const hrefs = await page.$$eval('#result a', (as) => as.map((a) => a.getAttribute('href')));
+    const from = await page.textContent('.hdr');
+    sv.includes('alice signed the message.') && !sv.includes('torvalds') ? ok('claimed login: verdict names the real account') : fail('claimed login verdict: ' + sv);
+    !hrefs.some((h) => /torvalds/.test(h || '')) && from.includes('signed as torvalds') ? ok('claimed login: no link to it, shown as "signed as"') : fail('claimed login links: ' + hrefs + ' / ' + from);
   }
 
   // Forged ring: valid proof over keys that aren't on these accounts.
@@ -176,6 +189,8 @@ const ok = (m) => console.log('  ok  ' + m);
   await settled();
   const off = await page.textContent('.verdict');
   off.includes('Not confirmed') && off.includes("GitHub couldn't be reached") ? ok('offline: proof checks out, says not confirmed') : fail('offline: ' + off);
+  const offLinks = await page.$$eval('.hdr .who a', (as) => as.length);
+  offLinks === 0 && (await page.textContent('#result')).includes('anyone making a signature can write any name') ? ok('offline: names unconfirmed, not linked') : fail('offline names: ' + offLinks);
 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('file://' + path.join(__dirname, '..', 'docs', 'verify.html'));

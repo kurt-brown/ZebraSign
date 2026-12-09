@@ -39,7 +39,7 @@ const KIND_LABEL = { ed25519: 'Ed25519', p256: 'P-256', p384: 'P-384', p521: 'P-
 function keyLabel(k) { return k.kind === 'rsa' ? 'RSA ' + bitLength(k.n) : KIND_LABEL[k.kind]; }
 
 function avatarImg(id) { return el('img', { class: 'avatar', src: avatarUrl(id), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }); }
-function profileLink(login) { return el('a', { href: 'https://github.com/' + login, target: '_blank', rel: 'noopener noreferrer' }, login); }
+function profileLink(login) { return el('a', { href: 'https://github.com/' + encodeURIComponent(login), target: '_blank', rel: 'noopener noreferrer' }, login); }
 
 // Ed25519 and P-256 keys, which the December 2026 NSA advisory moves away from.
 // Returns a note for a ring with any of them, or null.

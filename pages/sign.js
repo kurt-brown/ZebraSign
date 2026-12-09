@@ -79,13 +79,13 @@ function userRow(u) {
     u.skipped.map((s) => el('li', { class: 'dead' }, el('span', { class: 'kt' }, s.type), el('span', { class: 'fp' }, 'skipped: ' + s.reason))));
   if (!u.keys.length && !u.skipped.length) keys.append(el('li', { class: 'dead' }, 'No SSH keys on GitHub.'));
   const make = OS === 'win'
-    ? ['mkdir -Force $env:USERPROFILE\\.ssh; ssh-keygen -t ed25519 -f $env:USERPROFILE\\.ssh\\zebrasign', 'PowerShell', 'Get-Content $env:USERPROFILE\\.ssh\\zebrasign.pub | Set-Clipboard']
-    : ['mkdir -p ~/.ssh && ssh-keygen -t ed25519 -f ~/.ssh/zebrasign', OS === 'mac' ? 'Terminal' : OS ? 'a terminal' : 'a terminal on your computer', OS === 'mac' ? 'pbcopy < ~/.ssh/zebrasign.pub' : 'cat ~/.ssh/zebrasign.pub'];
+    ? ['mkdir -Force $env:USERPROFILE\\.ssh; ssh-keygen -t ecdsa -b 384 -f $env:USERPROFILE\\.ssh\\zebrasign', 'PowerShell', 'Get-Content $env:USERPROFILE\\.ssh\\zebrasign.pub | Set-Clipboard']
+    : ['mkdir -p ~/.ssh && ssh-keygen -t ecdsa -b 384 -f ~/.ssh/zebrasign', OS === 'mac' ? 'Terminal' : OS ? 'a terminal' : 'a terminal on your computer', OS === 'mac' ? 'pbcopy < ~/.ssh/zebrasign.pub' : 'cat ~/.ssh/zebrasign.pub'];
   const copyPub = OS === 'mac' || OS === 'win' ? ['. Copy its public half with ', ', paste it at '] : ['. Print its public half with ', ', copy what it prints, paste it at '];
   const help = skipped ? el('div', { class: 'idhelp' }, 'If this is your account, make a key by running ',
     el('code', null, make[0]), ' in ' + make[1] + copyPub[0], el('code', null, make[2]),
     copyPub[1], el('a', { href: 'https://github.com/settings/ssh/new', target: '_blank', rel: 'noopener noreferrer' }, 'github.com/settings/ssh/new'),
-    ', set Key type to Signing Key, and fetch the keys again. Below, use zebrasign in place of id_ed25519.') : null;
+    ', set Key type to Signing Key, and fetch the keys again. Below, use zebrasign in place of id_ed25519. This makes a P-384 key, which the December 2026 NSA advisory doesn\'t flag. A key added just before you sign can stand out, since GitHub numbers keys in the order they\'re added. For a real signature, add it days or weeks ahead.') : null;
   return el('div', { class: 'idrow' + (skipped ? ' skip' : '') }, avatarImg(u.userId),
     el('div', { class: 'idmeta' },
       el('div', { class: 'idname' }, profileLink(u.login), skipped ? el('span', { class: 'idnote' }, 'skipped, no usable key') : null),
@@ -110,7 +110,7 @@ async function checkKey() {
   try {
     const priv = await parsePrivateKey($('key').value, $('pass').value);
     if (seq !== keyCheckSeq) return;
-    const label = { 'ssh-ed25519': 'Ed25519', 'ecdsa-sha2-nistp256': 'P-256', 'ssh-rsa': 'RSA' }[priv.type] || priv.type;
+    const label = { 'ssh-ed25519': 'Ed25519', 'ecdsa-sha2-nistp256': 'P-256', 'ecdsa-sha2-nistp384': 'P-384', 'ecdsa-sha2-nistp521': 'P-521', 'ssh-rsa': 'RSA' }[priv.type] || priv.type;
     const fp = fingerprint(await sha256(priv.blob));
     if (!ring) setStatus(status, label + ' key ' + fp + '. Fetch the ring to check it\'s in it.');
     else {
