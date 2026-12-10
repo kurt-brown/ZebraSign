@@ -47,9 +47,9 @@ function flaggedNote(keys) {
   const n = keys.filter((k) => k.flagged).length;
   if (!n) return null;
   return el('p', { class: 'note warn' },
-    (n === keys.length ? 'All ' + plural(n, 'key') + ' in this ring are' : n + ' of ' + keys.length + ' keys in this ring are') +
-    ' Ed25519 or P-256. A December 2026 NSA advisory suggests these may be weaker than thought. If they are, someone outside the ring could forge a signature for it. ',
-    el('a', { href: 'faq.html#nsa-advisory' }, 'Read more in the FAQ.'));
+    (keys.length === 1 ? 'This key is a type' : n === keys.length ? 'All ' + n + ' keys are types' : n + ' of ' + keys.length + (n === 1 ? ' keys is a type' : ' keys are types')) +
+    ' flagged by the December 2026 NSA advisory. ',
+    el('a', { href: 'faq.html#nsa-advisory' }, 'See the FAQ.'));
 }
 function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); }
 
