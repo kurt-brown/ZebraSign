@@ -7,6 +7,12 @@ This is a test version. It replaces the original ZebraSign desktop app
 ([kurt-brown/zebra](https://github.com/kurt-brown/zebra)), which used its
 own keys and is no longer maintained. The two formats aren't compatible.
 
+[git-ring](https://github.com/rot256/git-ring) by Mathias Hall-Andersen
+came first with the same idea: a command-line tool for ring signatures over
+GitHub and GitLab SSH keys. ZebraSign differs mainly in running in the
+browser and carrying the ring inside the signature, so anyone can check it
+later without knowing the ring in advance.
+
 - `src/` is the shared core and `pages/` the page templates and copy. Edit
   those. Changes reach main through pull requests. `.github/workflows/check.yml`
   runs the tests on each pull request; once it's merged,
