@@ -1,14 +1,13 @@
 # ZebraSign
 
-Sign a message as "one of these GitHub users", using the SSH keys GitHub
-publishes. Runs in the browser: https://kurt-brown.github.io/ZebraSign/
+Unilaterally sign a message as "one of these GitHub users", using GitHub SSH keys. Runs in the browser: https://kurt-brown.github.io/ZebraSign/
 
 This is a test version. It replaces the original ZebraSign desktop app
 ([kurt-brown/zebra](https://github.com/kurt-brown/zebra)), which used its
 own keys and is no longer maintained. The two formats aren't compatible.
 
 [git-ring](https://github.com/rot256/git-ring) by Mathias Hall-Andersen
-came first with the same idea: a command-line tool for ring signatures over
+came first with the same idea. It's a command-line tool for ring signatures over
 GitHub and GitLab SSH keys. ZebraSign differs mainly in running in the
 browser and carrying the ring inside the signature, so anyone can check it
 later without knowing the ring in advance.
