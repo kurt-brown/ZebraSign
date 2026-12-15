@@ -1,6 +1,6 @@
 # ZebraSign
 
-Unilaterally sign a message as "one of these GitHub users", using GitHub SSH keys. Runs in the browser: https://kurt-brown.github.io/ZebraSign/
+Unilaterally sign a message as "one of these GitHub users", using GitHub SSH keys. It runs in the browser: https://kurt-brown.github.io/ZebraSign/
 
 This is a test version. It replaces the original ZebraSign desktop app
 ([kurt-brown/zebra](https://github.com/kurt-brown/zebra)), which used its
@@ -38,7 +38,7 @@ Test keys are made with Node's crypto and converted by `sshpk`; encrypted
 keys use the `bcrypt-pbkdf` npm module. These are test-only and not in the
 pages.
 
-## What the pages send
+## Traffic visibility
 
 Everything runs in the page. Nothing is saved, and the private key and the
 message are never sent anywhere.
