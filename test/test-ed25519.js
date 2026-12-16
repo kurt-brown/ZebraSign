@@ -150,6 +150,20 @@ async function entry(login, userId, line) {
     assert(/older test format/.test(msg), msg);
   });
 
+  await test('standard copy is the same for every formatting of a signature', async () => {
+    const body = await Z.signRing('stamp me', '2026-12-15', entries, await Z.parsePrivateKey(keys[2].priv));
+    const armored = Z.armor(body);
+    const L = armored.split('\n');
+    const variants = [armored, L.join(''), L.join(' '), 'Hi,\r\n' + L.join('\r\n') + '\r\nBye',
+      L[0] + '\n' + L.slice(1, -1).join('').replace(/(.{70})/g, '$1\n') + '\n' + L[L.length - 1]];
+    const copies = await Promise.all(variants.map((v) => Z.standardCopy(v)));
+    assert(copies.every((c) => c.text === copies[0].text && c.id === copies[0].id), 'copies differ');
+    assert(copies[0].text === armored + '\n', 'standard copy is the usual armor plus a newline');
+    assert(/^[0-9a-f]{12}$/.test(copies[0].id), 'id: ' + copies[0].id);
+    const res = await Z.verifyRing(Z.dearmor(copies[0].text));
+    assert(res.body.msg === 'stamp me');
+  });
+
   await test('signature from the old desktop app is recognized', async () => {
     const old = '[Jane Doe <jane@example.com> <ZebraSign 1.0 Beta> ' + 'A'.repeat(64) + ' ' + 'B'.repeat(200) + ']';
     let msg = '';

@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const EXPORTS = ['ED', 'P256', 'P384', 'P521', 'KEY_TYPES', 'prepareKey', 'parsePrivateKey', 'inspectPrivateKey', 'signRing',
-  'verifyRing', 'armor', 'dearmor', 'modulusProblem', 'hasRocaFingerprint', 'SshReader', 'parseLogins', 'fetchRingUser', 'fetchUserById', 'ZsError', 'b64enc', 'b64dec',
+  'verifyRing', 'armor', 'dearmor', 'standardCopy', 'modulusProblem', 'hasRocaFingerprint', 'SshReader', 'parseLogins', 'fetchRingUser', 'fetchUserById', 'ZsError', 'b64enc', 'b64dec',
   'toHex', 'fromHex', 'encodeBody', 'decodeBody', 'bcryptPbkdf', 'md5', 'bytesToBig', 'bigToBytes', 'modpow', 'ed25519ScalarFromSeed', 'sha256'];
 
 function load(extraGlobals = {}) {

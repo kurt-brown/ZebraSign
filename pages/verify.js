@@ -6,10 +6,11 @@ const fmtDate = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { 
 async function verify() {
   const seq = ++verifySeq;
   const out = $('result');
+  const sigText = $('sig').value;
   out.replaceChildren();
   let res;
   try {
-    res = await verifyRing(dearmor($('sig').value));
+    res = await verifyRing(dearmor(sigText));
   } catch (e) {
     out.append(el('p', { class: 'verdict v-invalid' }, el('span', { class: 'vword' }, 'Not valid.'), ' ', errText(e)));
     return;
@@ -54,7 +55,15 @@ async function verify() {
                 el('span', { class: 'kt' }, keyLabel(k.key)), el('span', { class: 'fp' }, k.key.fp), k.st)))))))))),
     el('div', { class: 'msglabel' }, 'Message'),
     el('div', { class: 'msgsheet' }, body.msg),
-    notes));
+    notes,
+    el('p', { class: 'stdcopy' }, el('a', { href: '#', id: 'stdcopy' }, 'Download for timestamping'))));
+  $('stdcopy').addEventListener('click', async (ev) => {
+    ev.preventDefault();
+    const c = await standardCopy(sigText);
+    const a = el('a', { href: URL.createObjectURL(new Blob([c.text], { type: 'text/plain' })), download: 'zebrasign-' + c.id + '.txt' });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  });
 
   // Compare with what GitHub lists now. Accounts are looked up by ID, since logins can change.
   let missing = 0, renamed = 0;
