@@ -60,6 +60,8 @@ code{font-family:var(--mono);font-size:12.5px;color:var(--ink);background:var(--
 .more ul{margin:8px 0 6px;padding-left:20px}
 .more li{margin:0 0 4px}
 .more p{margin:0}
+.stdcopy{margin:18px 0 0;font-size:13px}
+.stdcopy a{color:var(--dim)}
 .idhelp{font-size:13px;color:var(--dim);margin-top:4px}
 .sub{color:var(--dim);margin:16px 0 0;max-width:60ch;font-size:16px;line-height:1.62}
 

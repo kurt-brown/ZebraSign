@@ -2,6 +2,7 @@ const { need, load } = require('./harness');
 const Z = load();
 // End-to-end in Chrome with a fake GitHub API. Usage: node test/e2e.js
 const path = require('path');
+const fs = require('fs');
 const { chromium } = need('playwright');
 const { makeKey } = require('./fixtures');
 
@@ -45,7 +46,7 @@ const ok = (m) => console.log('  ok  ' + m);
 
 (async () => {
   const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--no-sandbox'] });
-  const ctx = await browser.newContext({ viewport: { width: 900, height: 1200 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const ctx = await browser.newContext({ viewport: { width: 900, height: 1200 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
   await ctx.route('https://api.github.com/**', route);
   await ctx.route('https://avatars.githubusercontent.com/**', route);
   const page = await ctx.newPage();
@@ -122,6 +123,15 @@ const ok = (m) => console.log('  ok  ' + m);
   /flagged by the December 2026 NSA advisory/.test(await page.textContent('.hdr .note.warn')) ? ok('flagged-key warning on the verify page') : fail('no verify warning');
   (await page.textContent('.msgsheet')) === 'The meeting moved to Thursday.\nBring the draft.' ? ok('message shown exactly') : fail('message');
   (await page.isVisible('#sig')) ? ok('paste box stays visible after a valid result') : fail('paste box hidden');
+  {
+    // The timestamping download is the same file whatever the formatting of the pasted copy.
+    const want = await Z.standardCopy(sig);
+    await check(sig.split('\n').join(' '));
+    await settled();
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#stdcopy')]);
+    const got = fs.readFileSync(await dl.path(), 'utf8');
+    got === want.text && dl.suggestedFilename() === 'zebrasign-' + want.id + '.txt' ? ok('download for timestamping: ' + dl.suggestedFilename()) : fail('standard copy download: ' + dl.suggestedFilename());
+  }
   (await page.textContent('#result')).includes('All 4 are still listed there') ? ok('keys line: all still listed') : fail('keys line');
   await page.screenshot({ path: shots + '/verify.png', fullPage: true });
 
@@ -203,7 +213,7 @@ const ok = (m) => console.log('  ok  ' + m);
   // FAQ page: loads on its own, linked from the other pages.
   await page.goto('file://' + path.join(__dirname, '..', 'docs', 'faq.html'));
   const n = await page.locator('.faq h2').count();
-  n === 7 ? ok('FAQ lists ' + n + ' questions') : fail('FAQ questions: ' + n);
+  n === 8 ? ok('FAQ lists ' + n + ' questions') : fail('FAQ questions: ' + n);
   (await page.locator('#nsa-advisory').count()) === 1 ? ok('FAQ has the advisory anchor') : fail('no #nsa-advisory');
   await page.click('.themetoggle');
   (await page.getAttribute('html', 'data-theme')) === 'light' ? ok('theme toggle works on the FAQ page') : fail('theme toggle');

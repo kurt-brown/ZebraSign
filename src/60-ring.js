@@ -201,7 +201,21 @@ function armor(body) {
   return [ARMOR_BEGIN, ...lines, ARMOR_END].join('\n');
 }
 
+// The standard copy of a signature: its bytes re-armored in the usual layout,
+// ending in a newline. Every copy of the same signature gives the same text,
+// whatever happened to its line breaks, so a timestamp on the standard copy
+// can be checked against any copy.
+async function standardCopy(text) {
+  const bytes = armoredBytes(text);
+  const lines = b64enc(bytes).match(/.{1,64}/g);
+  return { text: [ARMOR_BEGIN, ...lines, ARMOR_END].join('\n') + '\n', id: toHex(await sha256(bytes)).slice(0, 12) };
+}
+
 function dearmor(text) {
+  return decodeBody(armoredBytes(text));
+}
+
+function armoredBytes(text) {
   const i = text.indexOf(ARMOR_BEGIN), j = text.indexOf(ARMOR_END);
   if (i < 0 && /<ZebraSign \d[^>]*>/.test(text)) {
     fail('This signature was made with the original ZebraSign desktop app, which used its own keys instead of GitHub\'s. This page can\'t check it. That app is no longer maintained: github.com/kurt-brown/zebra');
@@ -213,7 +227,7 @@ function dearmor(text) {
     fail('The signature is damaged (bad base64). Copy it again.');
   }
   if (bytes[0] === 0x7b) fail('This signature uses an older test format that this page no longer reads. Ask the signer to sign the message again.');
-  return decodeBody(bytes);
+  return bytes;
 }
 
 const isWellFormed = (s) => typeof s === 'string' && tdStrict.decode(te.encode(s)) === s;
